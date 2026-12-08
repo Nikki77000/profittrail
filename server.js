@@ -172,6 +172,8 @@ const server = createServer(async (req, res) => {
   try {
     // ---- sign-in routes (open without a session)
     if (req.method === 'GET' && path === '/healthz') return send(200, { ok: true });
+    // Public preview with simulated prices (no broker, no login of its own beyond demo/demo).
+    if (req.method === 'GET' && (path === '/demo' || path === '/demo/')) return send(200, readFileSync(join(HERE, 'public', 'demo.html')), 'text/html; charset=utf-8');
     if (req.method === 'GET' && path === '/login') return send(200, readFileSync(join(HERE, 'public', 'login.html')), 'text/html; charset=utf-8');
     if (req.method === 'GET' && path === '/api/auth/status') return send(200, { setUp: auth.isSetUp(), needsCode: auth.needsSetupCode() });
     if (req.method === 'POST' && (path === '/api/auth/login' || path === '/api/auth/setup')) {

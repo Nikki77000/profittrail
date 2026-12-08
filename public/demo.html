@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ProfitTrail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f5f7;--surface:#fff;--sunken:#f9fafb;--line:#e4e7ec;--line2:#eef0f3;
+  --text:#1d2433;--muted:#667085;--faint:#98a2b3;
+  --blue:#2563eb;--blue-soft:#eaf1ff;--green:#12805c;--green-soft:#e6f4ee;--red:#d92d20;--red-soft:#fdecea;--amber:#b54708;--amber-soft:#fef4e6;
+  --radius:8px;--shadow:0 1px 2px rgba(16,24,40,.05);--shadow-lg:0 12px 32px rgba(16,24,40,.14);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1218;--surface:#161a22;--sunken:#12161d;--line:#262c38;--line2:#1e232d;
+  --text:#e6e9ef;--muted:#98a2b3;--faint:#667085;
+  --blue:#5b8cff;--blue-soft:#1a2440;--green:#3ccf91;--green-soft:#11291f;--red:#ff6b5e;--red-soft:#33161a;--amber:#f5a524;--amber-soft:#2e2310;
+  --shadow:none;--shadow-lg:0 12px 32px rgba(0,0,0,.5);
+}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;letter-spacing:-.01em}
+button{font:inherit;color:inherit}
+a{color:var(--blue);text-decoration:none}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+
+/* sidebar */
+.side{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 18px 14px;font-weight:700;font-size:16px}
+.brand svg{flex:none}
+.nav{padding:6px 10px;display:grid;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;color:var(--muted);font-weight:500}
+.nav a:hover{background:var(--sunken);color:var(--text)}
+.nav a.on{background:var(--blue-soft);color:var(--blue)}
+.nav a .count{margin-left:auto;background:var(--red);color:#fff;font-size:11px;font-weight:600;border-radius:99px;padding:0 6px;line-height:18px}
+.nav svg{width:18px;height:18px;flex:none}
+.side-foot{margin-top:auto;padding:14px;border-top:1px solid var(--line);display:grid;gap:8px}
+.conn{display:flex;align-items:center;gap:8px;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.dot.off{background:var(--faint)}
+.dot.red{background:var(--red)}
+
+/* top bar */
+.main{display:flex;flex-direction:column;min-width:0}
+.top{height:60px;display:flex;align-items:center;gap:16px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top h1{font-size:17px;font-weight:600;margin:0}
+.top .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.mkt{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.badge{font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--amber-soft);color:var(--amber)}
+.iconbtn{position:relative;width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer}
+.iconbtn .pip{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid var(--surface)}
+.content{padding:22px 24px 120px;max-width:1360px;width:100%}
+
+/* common */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line2)}
+.card-h h2{font-size:14px;font-weight:600;margin:0}
+.card-b{padding:16px}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+.small{font-size:12px}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--sunken)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn svg{width:16px;height:16px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--sunken);color:var(--muted);border:1px solid var(--line)}
+.pill.green{background:var(--green-soft);color:var(--green);border-color:transparent}
+.pill.red{background:var(--red-soft);color:var(--red);border-color:transparent}
+.pill.blue{background:var(--blue-soft);color:var(--blue);border-color:transparent}
+.pill.amber{background:var(--amber-soft);color:var(--amber);border-color:transparent}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:500;color:var(--muted);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--sunken);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.r{text-align:right}
+.tablewrap{overflow-x:auto}
+input[type=text],input[type=number],select,textarea{width:100%;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;font-size:14px}
+textarea{height:auto;padding:8px 10px;resize:vertical}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
+label.f{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--sunken)}
+.seg button{border:0;background:transparent;padding:5px 10px;border-radius:5px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(16,24,40,.12)}
+
+/* dashboard */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.kpi{padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:500}
+.kpi .v{font-size:22px;font-weight:600;margin-top:4px}
+.kpi .s{font-size:12px;color:var(--faint);margin-top:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.strat .head{display:flex;align-items:flex-start;gap:10px;padding:14px 16px 0}
+.strat .name{font-weight:600}
+.strat .legs{font-size:12px;color:var(--muted);margin-top:2px}
+.strat .mtmrow{display:flex;align-items:baseline;gap:12px;padding:10px 16px 0}
+.strat .mtm{font-size:26px;font-weight:600}
+.strat .chg{font-size:12px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);margin-top:12px}
+.metrics>div{padding:10px 16px;border-right:1px solid var(--line2)}
+.metrics>div:last-child{border-right:0}
+.metrics .l{font-size:11px;color:var(--muted)}
+.metrics .v{font-size:13px;font-weight:600;margin-top:2px}
+.chart{position:relative;height:170px;margin:6px 4px 0}
+.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.strat .foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line2)}
+.strat .foot .gap{margin-left:auto}
+.strat.hit{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+.execline{font-size:12px;padding:8px 16px 0;color:var(--muted)}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(16,24,40,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(460px,100%);background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow-lg);transform:translateX(100%);transition:transform .22s ease;z-index:21;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer .dh{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.drawer .dh h3{margin:0;font-size:15px;font-weight:600}
+.drawer .tabs{display:flex;gap:18px;padding:0 18px;border-bottom:1px solid var(--line)}
+.drawer .tabs button{border:0;background:none;padding:11px 0;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
+.drawer .tabs button.on{color:var(--blue);border-color:var(--blue)}
+.drawer .db{padding:18px;overflow:auto;flex:1;display:grid;gap:16px;align-content:start}
+.drawer .df{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.rule{border:1px solid var(--line);border-radius:8px}
+.rule .rh{display:flex;align-items:center;gap:10px;padding:10px 12px;font-weight:600}
+.rule .rh small{font-weight:400;color:var(--muted);display:block;font-size:12px}
+.rule .rb{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px 12px}
+.rule.off .rb{opacity:.45;pointer-events:none}
+.switch{margin-left:auto;position:relative;width:34px;height:20px;flex:none}
+.switch input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.15s}
+.switch span::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch input:checked+span{background:var(--blue)}
+.switch input:checked+span::after{transform:translateX(14px)}
+.radio{display:grid;gap:8px}
+.radio label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.radio label:has(input:checked){border-color:var(--blue);background:var(--blue-soft)}
+.radio b{display:block;font-weight:600;font-size:13px}.radio span{font-size:12px;color:var(--muted)}
+
+/* toasts + simulator */
+.toasts{position:fixed;top:70px;right:20px;display:grid;gap:8px;z-index:30;width:min(360px,calc(100% - 40px))}
+.toast{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:8px;box-shadow:var(--shadow-lg);padding:10px 12px;font-size:13px;animation:in .2s ease}
+.toast.exit{border-left-color:var(--red)}.toast.ok{border-left-color:var(--green)}.toast.warn{border-left-color:var(--amber)}
+.toast b{display:block;font-size:12px;margin-bottom:2px}
+@keyframes in{from{transform:translateY(-6px);opacity:0}}
+.sim{position:fixed;left:252px;bottom:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg);padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;z-index:15;max-width:calc(100% - 272px)}
+.sim .t{font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sim.min>*:not(#simToggle){display:none}
+.tg{display:grid;gap:10px;max-width:560px}
+.tg .m{background:var(--surface);border:1px solid var(--line);border-radius:12px 12px 12px 4px;padding:10px 12px;box-shadow:var(--shadow)}
+.tg .m .meta{font-size:11px;color:var(--faint);margin-top:4px;display:flex;justify-content:space-between}
+.tg .m.exit{border-left:3px solid var(--red)}.tg .m.ok{border-left:3px solid var(--green)}.tg .m.warn{border-left:3px solid var(--amber)}
+.meter{height:6px;border-radius:99px;background:var(--line2);overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:var(--blue)}
+.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.page{display:none}.page.on{display:block}
+.login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px}
+.login[hidden]{display:none}
+.login .box{width:min(400px,100%);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lg);padding:28px}
+.login h2{margin:18px 0 4px;font-size:20px;font-weight:600}
+.login form{display:grid;gap:14px;margin-top:20px}
+.login .err{color:var(--red);font-size:13px;min-height:18px}
+.login .hint{margin-top:18px;padding:10px 12px;border-radius:8px;background:var(--sunken);font-size:12px;color:var(--muted)}
+.broker{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:8px}
+.broker .bh{display:flex;align-items:center;gap:10px}
+.broker .bh b{font-size:14px}
+.steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:13px;color:var(--muted)}
+.steps b{color:var(--text);font-weight:600}
+.callout{padding:10px 12px;border-radius:8px;font-size:13px}
+.callout.warn{background:var(--amber-soft);color:var(--amber)}
+.callout.info{background:var(--blue-soft);color:var(--blue)}
+.callout.ok{background:var(--green-soft);color:var(--green)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-weight:600;font-size:13px;border:0;cursor:pointer}
+.sel-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line2);background:var(--sunken);flex-wrap:wrap}
+
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.set-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;bottom:0;top:auto;height:auto;width:100%;z-index:10;border-right:0;border-top:1px solid var(--line);flex-direction:row}
+  .brand,.side-foot{display:none}
+  .nav{grid-auto-flow:column;grid-auto-columns:1fr;width:100%;padding:4px}
+  .nav a{flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;text-align:center}
+  .nav a .count{position:absolute;margin:0 0 0 22px;font-size:10px}
+  .nav a{position:relative}
+  .top{padding:0 14px}.content{padding:16px 14px 190px}
+  .sim{left:10px;bottom:72px;max-width:calc(100% - 20px)}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics>div:nth-child(2){border-right:0}.metrics>div:nth-child(-n+2){border-bottom:1px solid var(--line2)}
+  .mkt .lbl{display:none}
+  .hide-sm{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <div class="box">
+    <svg width="34" height="34" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#2563eb"/><path d="M5 18l5-6 4 3 7-8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 20.5h16" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-dasharray="2 2.4"/></svg>
+    <h2>Sign in to ProfitTrail</h2>
+    <div class="muted small">Trailing exits for your option spreads</div>
+    <form id="loginForm" autocomplete="on">
+      <label class="f">Username<input type="text" id="lu" autocomplete="username" required></label>
+      <label class="f">Password<input type="password" id="lp" autocomplete="current-password" required style="width:100%;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text);font:inherit"></label>
+      <div class="err" id="lerr" role="alert"></div>
+      <button class="btn primary" style="justify-content:center;height:40px">Sign in</button>
+    </form>
+    <div class="hint"><b>Preview login:</b> username <b>demo</b>, password <b>demo</b>.<br>On the live version you create your own login the first time it starts. After 5 wrong passwords, sign-in is paused for 15 minutes.</div>
+  </div>
+</div>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#2563eb"/><path d="M5 18l5-6 4 3 7-8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 20.5h16" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-dasharray="2 2.4"/></svg>
+      ProfitTrail
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#dashboard" data-p="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+      <a href="#positions" data-p="positions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Positions</a>
+      <a href="#orders" data-p="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h10l3 4v12H4V8z"/><path d="M4 8h16M9 13h6"/></svg>Orders</a>
+      <a href="#journal" data-p="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h11a2 2 0 012 2v16H6a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M8 8h7M8 12h7"/></svg>Journal</a>
+      <a href="#alerts" data-p="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0"/></svg>Alerts<span class="count" id="navCount" hidden></span></a>
+      <a href="#settings" data-p="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings</a>
+    </nav>
+    <div class="side-foot">
+      <div class="conn"><span class="dot"></span>AngelOne <span class="faint small" style="margin-left:auto">paper</span></div>
+      <div class="conn"><span class="dot"></span>Zerodha <span class="faint small" style="margin-left:auto">paper</span></div>
+      <div class="conn"><span class="dot"></span>Telegram <span class="faint small" style="margin-left:auto">on</span></div>
+      <a href="#settings" class="small">Connect a real account</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <h1 id="title">Dashboard</h1>
+      <div class="right">
+        <span class="badge" title="Simulated prices. No real orders.">Paper mode</span>
+        <span class="mkt"><span class="dot" id="mktDot"></span><span class="lbl" id="mktLbl">Market open</span><span class="mono" id="clock">09:15:00</span><span class="faint hide-sm" id="dayLbl">Day 1</span></span>
+        <button class="iconbtn" id="bell" aria-label="Alerts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0"/></svg><span class="pip" id="pip" hidden></span></button>
+        <button class="avatar" id="logout" title="Sign out" aria-label="Sign out">MS</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- dashboard -->
+      <section class="page" id="p-dashboard">
+        <div class="kpis">
+          <div class="card kpi"><div class="l">Open MTM</div><div class="v mono" id="kMtm">–</div><div class="s" id="kMtmS"></div></div>
+          <div class="card kpi"><div class="l">Booked today</div><div class="v mono" id="kBooked">–</div><div class="s" id="kBookedS"></div></div>
+          <div class="card kpi"><div class="l">Spreads watched</div><div class="v mono" id="kCount">–</div><div class="s" id="kCountS"></div></div>
+          <div class="card kpi"><div class="l">Alerts today</div><div class="v mono" id="kAlerts">–</div><div class="s">sent to Telegram</div></div>
+        </div>
+        <div class="grid2" id="strats"></div>
+      </section>
+
+      <!-- positions -->
+      <section class="page" id="p-positions">
+        <div class="card">
+          <div class="card-h"><h2>Positions</h2><div class="seg" id="brokerSeg" style="margin-left:auto"><button data-b="angel" class="on">AngelOne</button><button data-b="zerodha">Zerodha</button></div></div>
+          <div class="tablewrap"><table>
+            <thead><tr><th style="width:36px"></th><th>Instrument</th><th class="r">Qty</th><th class="r">Avg</th><th class="r">LTP</th><th class="r">P&amp;L</th><th>Spread</th></tr></thead>
+            <tbody id="posBody"></tbody>
+          </table></div>
+          <div class="sel-bar">
+            <span class="muted small" id="selInfo">Select the legs that make up one spread.</span>
+            <input type="text" id="spName" placeholder="Spread name" style="max-width:240px;margin-left:auto">
+            <button class="btn primary" id="mk" disabled>Track as spread</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- orders -->
+      <section class="page" id="p-orders">
+        <div class="card"><div class="card-h"><h2>Exit orders</h2><span class="muted small" style="margin-left:auto">Limit orders at bid/ask ± buffer, re-priced up to 3 times</span></div>
+          <div class="tablewrap"><table><thead><tr><th>Time</th><th>Spread</th><th>Instrument</th><th>Side</th><th class="r">Qty</th><th class="r">Price</th><th>Status</th></tr></thead><tbody id="ordBody"></tbody></table></div></div>
+      </section>
+
+      <!-- journal -->
+      <section class="page" id="p-journal">
+        <div class="card"><div class="card-h"><h2>Closed trades</h2><span class="muted small" style="margin-left:auto">Stored for later analysis</span></div>
+          <div class="tablewrap"><table><thead><tr><th>Closed</th><th>Spread</th><th>Broker</th><th>Exit rule</th><th class="r">Booked</th><th class="r">Peak</th><th>Setup</th><th>Risk rules</th><th>Process</th><th>Reason for trade</th></tr></thead><tbody id="jBody"></tbody></table></div></div>
+      </section>
+
+      <!-- alerts -->
+      <section class="page" id="p-alerts">
+        <div class="card"><div class="card-h"><h2>Telegram alerts</h2><span class="muted small" style="margin-left:auto">@ProfitTrailBot → your phone</span></div>
+          <div class="card-b" style="background:var(--sunken)"><div class="tg" id="tgList"></div></div></div>
+      </section>
+
+      <!-- settings -->
+      <section class="page" id="p-settings">
+        <div class="set-grid">
+          <div class="card" style="grid-column:1/-1"><div class="card-h"><h2>Accounts</h2><span class="muted small" style="margin-left:auto">Paper mode uses simulated prices. Connect a real account to use live data.</span></div><div class="card-b set-grid">
+            <div class="broker"><div class="bh"><span class="dot"></span><b>AngelOne SmartAPI</b><span class="pill amber" style="margin-left:auto">Paper</span></div>
+              <div class="muted small">Logs in by itself every morning using your TOTP secret. Live prices from the AngelOne feed.</div>
+              <div><button class="btn primary" data-connect="angel">Connect real account</button></div></div>
+            <div class="broker"><div class="bh"><span class="dot"></span><b>Zerodha Kite Connect</b><span class="pill amber" style="margin-left:auto">Paper</span></div>
+              <div class="muted small">Positions and orders through Kite Connect. One tap on a login link each morning.</div>
+              <div><button class="btn primary" data-connect="zerodha">Connect real account</button></div></div>
+            <div class="broker"><div class="bh"><span class="dot"></span><b>Telegram alerts</b><span class="pill green" style="margin-left:auto">Preview</span></div>
+              <div class="muted small">Alerts go to your phone through your own Telegram bot.</div>
+              <div><button class="btn" data-connect="telegram">Set up Telegram</button></div></div>
+            <div class="broker"><div class="bh"><span class="dot off"></span><b>Automatic exit orders</b><span class="pill" style="margin-left:auto">Off</span></div>
+              <div class="muted small">Stays off until alerts have run on your real account for 2 weeks, then 2 weeks with 1 lot. A kill switch stops all orders at once.</div></div>
+          </div></div>
+          <div class="card"><div class="card-h"><h2>API usage</h2><span class="muted small" style="margin-left:auto">last minute</span></div><div class="card-b" id="apiBox"></div></div>
+          <div class="card"><div class="card-h"><h2>Server</h2></div><div class="card-b" style="display:grid;gap:8px">
+            <div class="conn"><span class="dot"></span>Runs 24×7 on a cloud server in Mumbai</div>
+            <div class="conn"><span class="dot"></span>Static IP registered with both brokers</div>
+            <div class="conn"><span class="dot"></span>Daily database backup</div>
+            <p class="muted small" style="margin:6px 0 0">This preview runs in your browser with simulated prices. The live version runs on the server so a laptop shutting down never stops it.</p>
+          </div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="dh"><div><h3 id="dTitle">Spread</h3><div class="muted small" id="dSub"></div></div><button class="iconbtn" id="dClose" style="margin-left:auto" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="tabs"><button data-t="rules" class="on">Exit rules</button><button data-t="orders">Order handling</button><button data-t="journal">Journal</button></div>
+  <div class="db" id="dBody"></div>
+  <div class="df"><button class="btn" id="dCancel">Cancel</button><button class="btn primary" id="dSave">Save changes</button></div>
+</aside>
+
+<aside class="drawer" id="cDrawer" aria-hidden="true">
+  <div class="dh"><div><h3 id="cTitle">Connect</h3><div class="muted small" id="cSub"></div></div><button class="iconbtn" id="cClose" style="margin-left:auto" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db" id="cBody"></div>
+  <div class="df"><button class="btn" id="cCancel">Cancel</button><button class="btn primary" id="cGo">Connect</button></div>
+</aside>
+<div class="toasts" id="toasts"></div>
+
+<div class="sim" id="sim">
+  <button class="t" id="simToggle" aria-expanded="true" style="border:0;background:none;padding:0;cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Simulator</button>
+  <div class="seg" id="speedSeg"><button data-s="1">1×</button><button data-s="10" class="on">10×</button><button data-s="60">60×</button><button data-s="0">❚❚</button></div>
+  <div class="seg" id="scSeg"><button data-c="calm" class="on">Calm</button><button data-c="rally">Premiums falling</button><button data-c="reversal">Reversal</button></div>
+  <button class="btn" id="nextDay">Next day</button>
+  <button class="btn danger" id="reset">Reset</button>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = (n, sign) => (n == null || !isFinite(n)) ? '–' : (n < 0 ? '−' : sign && n > 0 ? '+' : '') + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
+const cl = (n) => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+const hms = (s) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map((x) => String(x).padStart(2, '0')).join(':');
+const OPEN = 33300, CLOSE = 55800;
+const BROKER = { angel: 'AngelOne', zerodha: 'Zerodha' };
+
+/* ---------------------------------------------------------------- data */
+function seedLegs() {
+  const L = (broker, sym, qty, avg, liq = 'high') => ({ id: broker + ':' + sym, broker, sym, qty, avg, ltp: avg, liq });
+  return [
+    L('angel', 'NIFTY 26 DEC 24000 CE', -150, 182), L('angel', 'NIFTY 26 DEC 24300 CE', 150, 96),
+    L('angel', 'NIFTY 26 DEC 23500 PE', -150, 141), L('angel', 'NIFTY 26 DEC 23200 PE', 150, 70),
+    L('zerodha', 'BANKNIFTY 30 DEC 52000 CE', -60, 410), L('zerodha', 'BANKNIFTY 30 DEC 52500 CE', 60, 238),
+    L('zerodha', 'BANKNIFTY 30 DEC 50500 PE', -60, 352), L('zerodha', 'BANKNIFTY 30 DEC 50000 PE', 60, 204),
+    L('zerodha', 'FINNIFTY 30 DEC 23800 CE', -130, 88), L('zerodha', 'FINNIFTY 30 DEC 24100 CE', 130, 31, 'low'),
+    L('zerodha', 'SENSEX 26 DEC 81000 PE', -40, 520), L('zerodha', 'SENSEX 26 DEC 80000 PE', 40, 300),
+    L('zerodha', 'NIFTY 26 DEC 24500 CE', 75, 44), L('zerodha', 'MIDCPNIFTY 30 DEC 12800 PE', -120, 66, 'low'),
+  ];
+}
+const rules0 = () => ({ trail: { on: true, start: 5000, drop: 20 }, sl: { on: true, amt: 8000 }, tsl: { on: false, activate: 1000, lock: 100, step: 1000, raise: 500 }, target: { on: false, amt: 25000 } });
+const mkSpread = (id, name, broker, legs, extra = {}) => ({ id, name, broker, legIds: legs.map((l) => l.id), legNames: legs.map((l) => l.sym), rules: rules0(), mode: 'alert', fill: 'all', buffer: 0.05,
+  st: { peak: null, armed: false, hit: null, done: false }, hist: [], journal: { why: '', setup: 'Iron condor', risk: true, process: true, notes: '' }, ...extra });
+function fresh() {
+  const legs = seedLegs();
+  const a = legs.filter((l) => l.broker === 'angel'), bn = legs.filter((l) => l.sym.startsWith('BANKNIFTY'));
+  return { t: OPEN, day: 1, speed: 10, sc: 'calm', broker: 'angel', legs, alerts: [], orders: [], history: [], api: { q: [], p: [] }, seen: 0,
+    spreads: [
+      mkSpread('s1', 'NIFTY iron condor', 'angel', a, { mode: 'auto', journal: { why: 'Range-bound view after RBI policy, IV elevated.', setup: 'Iron condor', risk: true, process: true, notes: '' } }),
+      mkSpread('s2', 'BANKNIFTY iron condor', 'zerodha', bn, { fill: 'none', journal: { why: 'Expiry week theta.', setup: 'Iron condor', risk: true, process: false, notes: 'Entered late and chased the price.' } }),
+    ] };
+}
+let S; try { S = JSON.parse(localStorage.getItem('profittrail-v2') || 'null'); } catch { S = null; }
+if (!S || !S.legs) S = fresh();
+const save = () => { try { localStorage.setItem('profittrail-v2', JSON.stringify(S)); } catch { /* private mode */ } };
+const legById = (id) => S.legs.find((l) => l.id === id);
+const legPnl = (l) => (l.ltp - l.avg) * l.qty;
+const mtmOf = (sp) => sp.st.done ? sp.st.exitMtm : sp.legIds.reduce((a, id) => a + (legById(id) ? legPnl(legById(id)) : 0), 0);
+const bidAsk = (l) => { const w = Math.max(0.05, l.ltp * (l.liq === 'low' ? 0.03 : 0.004)); return [Math.max(0.05, l.ltp - w / 2), l.ltp + w / 2]; };
+
+/* ---------------------------------------------------------------- alerts */
+function notify(kind, title, text) {
+  S.alerts.unshift({ t: S.t, day: S.day, kind, title, text });
+  S.alerts = S.alerts.slice(0, 100);
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind; el.innerHTML = `<b>${esc(title)}</b>${esc(text)}`;
+  $('toasts').prepend(el); setTimeout(() => el.remove(), 6000);
+  while ($('toasts').children.length > 3) $('toasts').lastChild.remove();
+}
+
+/* ---------------------------------------------------------------- rules engine (same logic as the server version) */
+function levels(sp) {
+  const r = sp.rules, p = sp.st.peak, o = { floor: null, lock: null, stop: null, tgt: null };
+  if (r.trail.on && p != null && p >= r.trail.start) o.floor = p * (1 - r.trail.drop / 100);
+  if (r.tsl.on && p != null && p >= r.tsl.activate) o.lock = r.tsl.lock + Math.floor((p - r.tsl.activate) / Math.max(1, r.tsl.step)) * r.tsl.raise;
+  if (r.sl.on) o.stop = -Math.abs(r.sl.amt);
+  if (r.target.on) o.tgt = r.target.amt;
+  return o;
+}
+function evaluate(sp) {
+  if (sp.st.done || sp.exec) return;
+  const m = mtmOf(sp);
+  sp.st.peak = sp.st.peak == null ? m : Math.max(sp.st.peak, m);
+  const lv = levels(sp);
+  if (lv.floor != null && !sp.st.armed) { sp.st.armed = true; notify('ok', sp.name, `Trailing started at ${inr(m)}. Exit if MTM falls ${sp.rules.trail.drop}% from the peak.`); }
+  if (sp.st.hit) return;
+  let h = null;
+  if (lv.stop != null && m <= lv.stop) h = ['Stop loss', `MTM ${inr(m)} reached the stop loss of ${inr(lv.stop)}.`];
+  else if (lv.floor != null && m <= lv.floor) h = ['Profit trail', `MTM ${inr(m)} is ${sp.rules.trail.drop}% below the peak of ${inr(sp.st.peak)}.`];
+  else if (lv.lock != null && m <= lv.lock) h = ['Trailing stop loss', `MTM ${inr(m)} reached the locked profit of ${inr(lv.lock)}.`];
+  else if (lv.tgt != null && m >= lv.tgt) h = ['Target', `MTM ${inr(m)} reached the target of ${inr(lv.tgt)}.`];
+  if (!h) return;
+  sp.st.hit = { type: h[0], mtm: m };
+  if (sp.mode === 'auto') { notify('exit', `${h[0]} hit · ${sp.name}`, `${h[1]} Squaring off ${sp.legIds.length} legs.`); startExec(sp); }
+  else notify('exit', `${h[0]} hit · ${sp.name}`, `${h[1]} Square off now.`);
+}
+
+/* ---------------------------------------------------------------- all-or-none exit */
+function startExec(sp) {
+  sp.exec = { phase: 'exit', legs: sp.legIds.map((id) => ({ id, status: 'open', tries: 0, rep: 0, price: 0, side: legById(id).qty > 0 ? 'SELL' : 'BUY' })) };
+  sp.exec.legs.forEach((x) => place(sp, x));
+}
+function place(sp, x) {
+  const l = legById(x.id), [bid, ask] = bidAsk(l), buf = sp.buffer / 100 * (1 + x.rep);
+  x.price = x.side === 'SELL' ? bid * (1 - buf) : ask * (1 + buf);
+  order(sp, l, x.side, x.price, x.rep ? `Modified (${x.rep})` : 'Open');
+}
+function order(sp, l, side, price, status) { S.orders.unshift({ t: S.t, day: S.day, sp: sp.name, sym: l.sym, side, qty: Math.abs(l.qty), price, status }); S.orders = S.orders.slice(0, 300); }
+function stepExec(sp) {
+  const e = sp.exec; if (!e) return;
+  for (const x of e.legs) {
+    if (x.status !== 'open') continue;
+    const l = legById(x.id);
+    if (Math.random() < (l.liq === 'low' ? 0.22 : 0.75) + x.rep * 0.12) { x.status = 'filled'; order(sp, l, x.side, x.price, 'Complete'); continue; }
+    if (++x.tries < 2) continue;
+    x.tries = 0;
+    if (x.rep < 3) { x.rep++; place(sp, x); }
+    else if (sp.fill === 'all' || e.phase === 'undo') { x.status = 'filled'; x.price = x.side === 'SELL' ? l.ltp * 0.98 : l.ltp * 1.02; order(sp, l, x.side, x.price, 'Complete (market protection)'); }
+    else {
+      e.phase = 'undo';
+      for (const y of e.legs) {
+        if (y.status === 'open') { y.status = 'kept'; order(sp, legById(y.id), y.side, y.price, 'Cancelled'); }
+        else if (y.status === 'filled') { y.status = 'open'; y.rep = 0; y.tries = 0; y.side = y.side === 'SELL' ? 'BUY' : 'SELL'; place(sp, y); }
+      }
+      notify('warn', sp.name, 'A leg did not fill after 3 modifications. Reversing the filled legs so the spread stays complete.');
+    }
+  }
+  if (e.legs.some((x) => x.status === 'open')) return;
+  if (e.phase === 'undo') { sp.exec = null; sp.st.hit = null; sp.mode = 'alert'; notify('warn', sp.name, 'Spread restored. Auto exit turned off for it, please exit manually.'); return; }
+  const booked = e.legs.reduce((a, x) => { const l = legById(x.id); return a + (x.price - l.avg) * l.qty; }, 0);
+  sp.st.exitMtm = booked; sp.st.done = true; sp.st.closedAt = { t: S.t, day: S.day }; sp.exec = null;
+  S.history.unshift({ sid: sp.id, day: S.day, t: S.t, name: sp.name, broker: sp.broker, rule: sp.st.hit.type, booked, peak: sp.st.peak, journal: { ...sp.journal } });
+  notify('ok', `Squared off · ${sp.name}`, `All ${sp.legIds.length} legs closed. Booked ${inr(booked)}, peak was ${inr(sp.st.peak)}.`);
+  S.legs = S.legs.filter((l) => !sp.legIds.includes(l.id));
+}
+
+/* ---------------------------------------------------------------- simulation clock */
+function movePrices(dt) {
+  const bias = S.sc === 'rally' ? 1 : S.sc === 'reversal' ? -2.2 : 0;
+  for (const l of S.legs) {
+    const vol = l.avg * 0.0016 * Math.sqrt(dt), decay = bias * l.avg * 0.00035 * dt * (l.qty < 0 ? 1 : 0.45);
+    l.ltp = Math.max(0.05, l.ltp + (Math.random() - 0.5) * 2 * vol - decay);
+  }
+}
+let last = performance.now(), lastRender = 0;
+function loop(now) {
+  const real = Math.min(0.5, (now - last) / 1000); last = now;
+  if (S.speed && S.t < CLOSE) {
+    S.t = Math.min(CLOSE, S.t + real * S.speed);
+    S.acc = (S.acc || 0) + real * S.speed;
+    if (S.acc >= 2) {
+      S.acc = 0; movePrices(2); S.api.q.push(S.t); if (Math.floor(S.t) % 15 < 2) S.api.p.push(S.t);
+      for (const sp of S.spreads) { stepExec(sp); evaluate(sp); if (!sp.st.done) { sp.hist.push([S.day, mtmOf(sp)]); if (sp.hist.length > 500) sp.hist.shift(); } }
+      if (S.t >= CLOSE) notify('warn', 'Market closed', 'Peaks are saved and carried to the next session.');
+      save();
+    }
+  }
+  if (now - lastRender > 200) { lastRender = now; render(); }
+  requestAnimationFrame(loop);
+}
+
+/* ---------------------------------------------------------------- views */
+const PAGES = { dashboard: 'Dashboard', positions: 'Positions', orders: 'Orders', journal: 'Journal', alerts: 'Alerts', settings: 'Settings' };
+let page = 'dashboard';
+function route() {
+  page = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard';
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('on', p.id === 'p-' + page));
+  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.p === page));
+  $('title').textContent = PAGES[page];
+  if (page === 'alerts') S.seen = S.alerts.length;
+  sigs = {}; render();
+}
+let sigs = {};
+const changed = (k, v) => { if (sigs[k] === v) return false; sigs[k] = v; return true; };
+
+function renderTop() {
+  $('clock').textContent = hms(S.t); $('dayLbl').textContent = 'Day ' + S.day;
+  const open = S.t < CLOSE; $('mktLbl').textContent = open ? 'Market open' : 'Market closed'; $('mktDot').className = 'dot' + (open ? '' : ' off');
+  const unseen = Math.max(0, S.alerts.length - (S.seen || 0));
+  if (page === 'alerts') S.seen = S.alerts.length;
+  $('pip').hidden = !unseen || page === 'alerts'; $('navCount').hidden = !unseen || page === 'alerts'; $('navCount').textContent = unseen > 9 ? '9+' : unseen;
+  document.querySelectorAll('#speedSeg button').forEach((b) => b.classList.toggle('on', +b.dataset.s === S.speed));
+  document.querySelectorAll('#scSeg button').forEach((b) => b.classList.toggle('on', b.dataset.c === S.sc));
+}
+
+function renderDashboard() {
+  const live = S.spreads.filter((s) => !s.st.done);
+  const open = live.reduce((a, s) => a + mtmOf(s), 0);
+  const booked = S.history.filter((h) => h.day === S.day).reduce((a, h) => a + h.booked, 0);
+  $('kMtm').textContent = inr(open, true); $('kMtm').className = 'v mono ' + cl(open);
+  $('kMtmS').textContent = `${live.length} open spread${live.length === 1 ? '' : 's'}`;
+  $('kBooked').textContent = inr(booked, true); $('kBooked').className = 'v mono ' + cl(booked);
+  $('kBookedS').textContent = `${S.history.filter((h) => h.day === S.day).length} closed`;
+  $('kCount').textContent = live.length; $('kCountS').textContent = `${live.filter((s) => levels(s).floor != null || levels(s).lock != null).length} trailing`;
+  $('kAlerts').textContent = S.alerts.filter((a) => a.day === S.day).length;
+
+  if (changed('strats', S.spreads.map((s) => s.id + s.st.done + s.mode + s.name).join())) {
+    $('strats').innerHTML = S.spreads.map((sp) => `<article class="card strat" id="c-${sp.id}">
+      <div class="head"><div style="flex:1"><div class="name">${esc(sp.name)}</div><div class="legs">${sp.legNames.map(esc).join(' · ')}</div></div>
+        <span class="pill blue">${BROKER[sp.broker]}</span><span class="pill" data-v="st"></span></div>
+      <div class="mtmrow"><span class="mtm mono" data-v="mtm"></span><span class="chg mono" data-v="chg"></span></div>
+      <div class="execline" data-v="exec" hidden></div>
+      <div class="chart"><svg data-v="chart"></svg></div>
+      <div class="metrics"><div><div class="l">Peak MTM</div><div class="v mono" data-v="peak"></div></div><div><div class="l">Trail exit</div><div class="v mono" data-v="floor"></div></div>
+        <div><div class="l">Stop loss</div><div class="v mono" data-v="stop"></div></div><div><div class="l">On trigger</div><div class="v" data-v="mode"></div></div></div>
+      <div class="foot">${sp.st.done ? `<span class="muted small">Closed on day ${sp.st.closedAt.day} at ${hms(sp.st.closedAt.t)}</span><span class="gap"></span><button class="btn" data-a="journal" data-id="${sp.id}">Journal</button><button class="btn" data-a="remove" data-id="${sp.id}">Remove</button>`
+        : `<button class="btn" data-a="edit" data-id="${sp.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Rules</button><button class="btn" data-a="journal" data-id="${sp.id}">Journal</button>
+           <span class="gap"></span><button class="btn" data-a="rearm" data-id="${sp.id}" data-v="rearm" hidden>Re-arm</button><button class="btn danger" data-a="remove" data-id="${sp.id}">Stop tracking</button>`}</div>
+    </article>`).join('') || '<div class="card empty" style="grid-column:1/-1">No spreads tracked. Go to <a href="#positions">Positions</a> and select legs.</div>';
+  }
+  for (const sp of S.spreads) {
+    const c = $('c-' + sp.id); if (!c) continue;
+    const v = (k) => c.querySelector(`[data-v="${k}"]`), m = mtmOf(sp), lv = levels(sp);
+    v('mtm').textContent = inr(m); v('mtm').className = 'mtm mono ' + cl(m);
+    const prev = sp.hist.length > 30 ? sp.hist[sp.hist.length - 30][1] : sp.hist[0]?.[1];
+    v('chg').textContent = sp.st.done ? 'booked' : prev != null ? inr(m - prev, true) + ' · 1 min' : ''; v('chg').className = 'chg mono ' + (sp.st.done ? 'muted' : cl(m - (prev ?? m)));
+    v('peak').textContent = inr(sp.st.peak);
+    v('floor').textContent = lv.floor != null ? inr(lv.floor) : sp.rules.trail.on ? 'at ' + inr(sp.rules.trail.start) : 'Off';
+    v('stop').textContent = lv.stop != null ? inr(lv.stop) : 'Off';
+    v('mode').textContent = sp.mode === 'auto' ? 'Auto exit' : 'Alert only';
+    const st = v('st');
+    if (sp.st.done) { st.textContent = 'Closed · ' + sp.st.hit.type; st.className = 'pill'; }
+    else if (sp.exec) { st.textContent = sp.exec.phase === 'undo' ? 'Reversing' : 'Exiting'; st.className = 'pill red'; }
+    else if (sp.st.hit) { st.textContent = sp.st.hit.type + ' hit'; st.className = 'pill red'; }
+    else if (lv.floor != null || lv.lock != null) { st.textContent = 'Trailing'; st.className = 'pill green'; }
+    else { st.textContent = 'Watching'; st.className = 'pill'; }
+    c.classList.toggle('hit', !!sp.st.hit && !sp.st.done);
+    const r = v('rearm'); if (r) r.hidden = !(sp.st.hit && !sp.exec);
+    const ex = v('exec'); ex.hidden = !sp.exec;
+    if (sp.exec) ex.innerHTML = sp.exec.legs.map((x) => `${esc(legById(x.id)?.sym || '')}: <b>${x.status === 'open' ? 'working' : x.status}</b>${x.rep ? ` (modified ${x.rep}×)` : ''}`).join(' &nbsp;·&nbsp; ');
+    chart(v('chart'), sp, lv);
+  }
+}
+
+function chart(svg, sp, lv) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const pts = sp.hist.map((h) => h[1]);
+  if (pts.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--faint)" font-size="12">Waiting for prices…</text>`; return; }
+  const L = 52, R = 70, T = 10, B = 18;
+  const all = pts.concat([0, sp.st.peak ?? 0, lv.floor ?? pts[0], lv.stop ?? pts[0]]);
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * 0.1 || 500; lo -= pad; hi += pad;
+  const x = (i) => L + i / (pts.length - 1) * (W - L - R), y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
+  const step = niceStep((hi - lo) / 4); let grid = '';
+  for (let g = Math.ceil(lo / step) * step; g <= hi; g += step) grid += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line2)"/><text x="${L - 8}" y="${y(g) + 4}" text-anchor="end" font-size="10.5" fill="var(--faint)">${short(g)}</text>`;
+  const days = []; for (let i = 1; i < sp.hist.length; i++) if (sp.hist[i][0] !== sp.hist[i - 1][0]) days.push(i);
+  const used = [];
+  const ref = (v, col, lab, dash) => { if (v == null) return ''; let ty = y(v) + 4; while (used.some((u) => Math.abs(u - ty) < 13)) ty += 13; used.push(ty);
+    return `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${col}" stroke-width="1.2" ${dash ? 'stroke-dasharray="4 3"' : ''}/><text x="${W - R + 6}" y="${ty}" font-size="11" font-weight="500" fill="${col}">${lab}</text>`; };
+  const up = pts.at(-1) >= 0, col = up ? 'var(--green)' : 'var(--red)';
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p).toFixed(1)}`).join('');
+  svg.innerHTML = `<defs><linearGradient id="g${sp.id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".16"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    ${grid}${days.map((i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="var(--faint)" stroke-dasharray="2 3"/><text x="${x(i) + 4}" y="${H - 4}" font-size="10.5" fill="var(--faint)">Day ${sp.hist[i][0]}</text>`).join('')}
+    <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--faint)" stroke-opacity=".6"/>
+    <path d="${path}L${x(pts.length - 1)},${y(lo)}L${L},${y(lo)}Z" fill="url(#g${sp.id})"/>
+    <path d="${path}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="${x(pts.length - 1)}" cy="${y(pts.at(-1))}" r="3" fill="${col}"/>
+    ${ref(sp.st.peak, 'var(--muted)', 'Peak', true)}${ref(lv.floor, 'var(--amber)', 'Trail exit', true)}${ref(lv.lock, 'var(--blue)', 'TSL lock', true)}${ref(lv.stop, 'var(--red)', 'Stop loss', false)}`;
+}
+const niceStep = (r) => { const p = 10 ** Math.floor(Math.log10(r || 1)), n = r / p; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p; };
+const short = (v) => Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1).replace('-', '−') + 'k' : String(Math.round(v)).replace('-', '−');
+
+const ticked = new Set();
+function renderPositions() {
+  document.querySelectorAll('#brokerSeg button').forEach((b) => b.classList.toggle('on', b.dataset.b === S.broker));
+  const legs = S.legs.filter((l) => l.broker === S.broker);
+  const owner = {}; for (const s of S.spreads) if (!s.st.done) for (const id of s.legIds) owner[id] = s.name;
+  if (changed('pos', S.broker + legs.map((l) => l.id + (owner[l.id] || '')).join() + [...ticked].join())) {
+    $('posBody').innerHTML = legs.map((l) => `<tr><td><input type="checkbox" data-leg="${esc(l.id)}" ${owner[l.id] ? 'disabled' : ''} ${ticked.has(l.id) ? 'checked' : ''} aria-label="Select"></td>
+      <td><b style="font-weight:500">${esc(l.sym)}</b> <span class="faint small">NFO</span>${l.liq === 'low' ? ' <span class="pill amber" title="Wide bid-ask spread">Illiquid</span>' : ''}</td>
+      <td class="r mono ${l.qty < 0 ? 'neg' : 'pos'}">${l.qty}</td><td class="r mono">${l.avg.toFixed(2)}</td><td class="r mono" data-ltp="${esc(l.id)}"></td><td class="r mono" data-pnl="${esc(l.id)}"></td>
+      <td>${owner[l.id] ? `<span class="pill">${esc(owner[l.id])}</span>` : '<span class="faint small">–</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No open positions</td></tr>';
+  }
+  for (const l of legs) {
+    const a = document.querySelector(`[data-ltp="${CSS.escape(l.id)}"]`), b = document.querySelector(`[data-pnl="${CSS.escape(l.id)}"]`);
+    if (a) a.textContent = l.ltp.toFixed(2);
+    if (b) { b.textContent = inr(legPnl(l)); b.className = 'r mono ' + cl(legPnl(l)); }
+  }
+  const n = ticked.size, sel = [...ticked].map(legById).filter(Boolean), tot = sel.reduce((a, l) => a + legPnl(l), 0);
+  $('selInfo').innerHTML = n ? `<b>${n} leg${n > 1 ? 's' : ''} selected</b> · combined P&amp;L <span class="mono ${cl(tot)}">${inr(tot)}</span>` : 'Select the legs that make up one spread.';
+  $('mk').disabled = !n;
+}
+
+function renderOrders() {
+  if (!changed('ord', S.orders.length + ':' + (S.orders[0]?.status || ''))) return;
+  const pill = (s) => s.startsWith('Complete') ? 'green' : s === 'Cancelled' ? 'red' : s.startsWith('Modified') ? 'amber' : 'blue';
+  $('ordBody').innerHTML = S.orders.map((o) => `<tr><td class="mono small">D${o.day} ${hms(o.t)}</td><td>${esc(o.sp)}</td><td>${esc(o.sym)}</td><td><b class="${o.side === 'BUY' ? 'pos' : 'neg'}" style="font-weight:600">${o.side}</b></td><td class="r mono">${o.qty}</td><td class="r mono">${o.price.toFixed(2)}</td><td><span class="pill ${pill(o.status)}">${esc(o.status)}</span></td></tr>`).join('')
+    || '<tr><td colspan="7" class="empty">No orders yet. Spreads set to "Auto exit" place their exit orders here when a rule triggers.</td></tr>';
+}
+function renderJournal() {
+  if (!changed('j', JSON.stringify(S.history))) return;
+  const yn = (b) => b ? '<span class="pill green">Yes</span>' : '<span class="pill red">No</span>';
+  $('jBody').innerHTML = S.history.map((h) => `<tr><td class="mono small">D${h.day} ${hms(h.t)}</td><td><b style="font-weight:500">${esc(h.name)}</b></td><td>${BROKER[h.broker]}</td><td>${esc(h.rule)}</td>
+    <td class="r mono ${cl(h.booked)}">${inr(h.booked)}</td><td class="r mono">${inr(h.peak)}</td><td>${esc(h.journal.setup)}</td><td>${yn(h.journal.risk)}</td><td>${yn(h.journal.process)}</td><td class="small" style="max-width:280px">${esc(h.journal.why)}</td></tr>`).join('')
+    || '<tr><td colspan="10" class="empty">No closed trades yet.</td></tr>';
+}
+function renderAlerts() {
+  if (!changed('al', S.alerts.length)) return;
+  $('tgList').innerHTML = S.alerts.map((a) => `<div class="m ${a.kind}"><b>${esc(a.title)}</b><div>${esc(a.text)}</div><div class="meta"><span>ProfitTrail bot</span><span>Day ${a.day} · ${hms(a.t)}</span></div></div>`).join('') || '<div class="empty">No alerts yet.</div>';
+}
+function renderSettings() {
+  if (!changed('api', Math.floor(S.t / 4))) return;
+  S.api.q = S.api.q.filter((t) => S.t - t < 60); S.api.p = S.api.p.filter((t) => S.t - t < 60);
+  const row = (lab, n, lim, note) => `<div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between"><span>${lab}</span><span class="mono">${n} / ${lim}</span></div><div class="meter"><i style="width:${Math.min(100, n / lim * 100)}%"></i></div><div class="muted small" style="margin-top:6px">${note}</div></div>`;
+  $('apiBox').innerHTML = row('Market quotes', S.api.q.length, 500, 'One call every 2 s covers up to 50 legs. Broker limit ≈ 10 per second.')
+    + row('Positions', S.api.p.length, 60, 'Refreshed every 15 s. Broker limit ≈ 1 per second.')
+    + row('Login', 1, 1, 'Once a day. Stops after 2 failed attempts so the account is never locked.')
+    + '<div class="muted small">Every call is queued and spaced. If a broker replies "too many requests", that queue pauses for 5 seconds.</div>';
+}
+function render() {
+  renderTop();
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'positions') renderPositions();
+  if (page === 'orders') renderOrders();
+  if (page === 'journal') renderJournal();
+  if (page === 'alerts') renderAlerts();
+  if (page === 'settings') renderSettings();
+}
+
+/* ---------------------------------------------------------------- drawer */
+let editing = null, draft = null, tab = 'rules';
+function openDrawer(sp, t) {
+  editing = sp; draft = JSON.parse(JSON.stringify({ rules: sp.rules, mode: sp.mode, fill: sp.fill, buffer: sp.buffer, journal: sp.journal })); tab = t;
+  $('dTitle').textContent = sp.name; $('dSub').textContent = `${BROKER[sp.broker]} · ${sp.legIds.length} legs`;
+  drawDrawer(); $('drawer').classList.add('on'); $('scrim').classList.add('on'); $('drawer').setAttribute('aria-hidden', 'false');
+}
+function closeDrawer() { $('drawer').classList.remove('on'); $('scrim').classList.remove('on'); $('drawer').setAttribute('aria-hidden', 'true'); editing = null; }
+function drawDrawer() {
+  document.querySelectorAll('.drawer .tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
+  const r = draft.rules, done = editing.st.done;
+  const num = (path, val, lab, pre = '₹') => `<label class="f">${lab}<input type="number" data-d="${path}" value="${val}" ${pre === '%' ? 'step="1"' : 'step="500"'}></label>`;
+  const rule = (k, title, sub, body) => `<div class="rule ${r[k].on ? '' : 'off'}"><div class="rh"><div>${title}<small>${sub}</small></div><label class="switch"><input type="checkbox" data-d="rules.${k}.on" ${r[k].on ? 'checked' : ''} aria-label="${title}"><span></span></label></div><div class="rb">${body}</div></div>`;
+  if (tab === 'rules') $('dBody').innerHTML =
+    rule('trail', 'Profit trail', 'Exit when MTM falls a set % from its highest point. The peak carries across days.', num('rules.trail.start', r.trail.start, 'Start trailing at (₹)') + num('rules.trail.drop', r.trail.drop, 'Exit on fall from peak (%)', '%'))
+    + rule('sl', 'Stop loss', 'Exit if the spread loses this much.', num('rules.sl.amt', r.sl.amt, 'Maximum loss (₹)'))
+    + rule('tsl', 'Trailing stop loss', 'Locks in profit and raises the lock as profit grows.', num('rules.tsl.activate', r.tsl.activate, 'Activate at (₹)') + num('rules.tsl.lock', r.tsl.lock, 'Lock profit at (₹)') + num('rules.tsl.step', r.tsl.step, 'For every rise of (₹)') + num('rules.tsl.raise', r.tsl.raise, 'Raise lock by (₹)'))
+    + rule('target', 'Profit target', 'Optional. Off lets profits run.', num('rules.target.amt', r.target.amt, 'Exit at MTM of (₹)'));
+  if (tab === 'orders') $('dBody').innerHTML = `
+    <div><div style="font-weight:600;margin-bottom:8px">When a rule triggers</div><div class="radio">
+      <label><input type="radio" name="mode" value="alert" data-d="mode" ${draft.mode === 'alert' ? 'checked' : ''}><div><b>Alert only</b><span>Telegram message. You exit manually.</span></div></label>
+      <label><input type="radio" name="mode" value="auto" data-d="mode" ${draft.mode === 'auto' ? 'checked' : ''}><div><b>Alert and exit automatically</b><span>Places limit orders on every leg at the same time.</span></div></label></div></div>
+    <label class="f">Limit price buffer on bid/ask (%)<input type="number" step="0.01" data-d="buffer" value="${draft.buffer}"></label>
+    <div><div style="font-weight:600;margin-bottom:8px">If a leg does not fill after 3 modifications</div><div class="radio">
+      <label><input type="radio" name="fill" value="all" data-d="fill" ${draft.fill === 'all' ? 'checked' : ''}><div><b>All legs: complete the exit</b><span>Send the remaining leg with market protection (2%).</span></div></label>
+      <label><input type="radio" name="fill" value="none" data-d="fill" ${draft.fill === 'none' ? 'checked' : ''}><div><b>No legs: undo the exit</b><span>Reverse the legs that filled so the spread stays complete, then alert.</span></div></label></div></div>`;
+  if (tab === 'journal') { const j = draft.journal, sets = ['Iron condor', 'Short strangle', 'Bull call spread', 'Bear put spread', 'Calendar', 'Ratio spread', 'Other'];
+    $('dBody').innerHTML = `<label class="f">Why was this trade taken?<textarea rows="3" data-d="journal.why">${esc(j.why)}</textarea></label>
+      <label class="f">Strategy / setup<select data-d="journal.setup">${sets.map((x) => `<option ${x === j.setup ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-d="journal.risk" ${j.risk ? 'checked' : ''}> Risk rules were followed</label>
+      <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-d="journal.process" ${j.process ? 'checked' : ''}> Process was followed</label>
+      <label class="f">Notes<textarea rows="4" data-d="journal.notes">${esc(j.notes)}</textarea></label>`; }
+  if (done && tab !== 'journal') $('dBody').insertAdjacentHTML('afterbegin', '<div class="pill">This spread is closed. Only the journal can be edited.</div>');
+}
+$('dBody').addEventListener('input', (e) => {
+  const el = e.target, p = el.dataset.d; if (!p) return;
+  const keys = p.split('.'); let o = draft; while (keys.length > 1) o = o[keys.shift()];
+  o[keys[0]] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.abs(Number(el.value) || 0) : el.value;
+  if (el.type === 'checkbox' && p.startsWith('rules.')) el.closest('.rule').classList.toggle('off', !el.checked);
+});
+$('dSave').addEventListener('click', () => {
+  if (!editing) return;
+  if (!editing.st.done) Object.assign(editing, { rules: draft.rules, mode: draft.mode, fill: draft.fill, buffer: draft.buffer });
+  editing.journal = draft.journal;
+  const h = S.history.find((x) => x.sid === editing.id); if (h) h.journal = { ...draft.journal };
+  const nm = editing.name; sigs = {}; save(); closeDrawer(); notify('ok', 'Saved', `${tab === 'journal' ? 'Journal' : 'Rules'} updated for ${nm}.`);
+});
+['dClose', 'dCancel', 'scrim'].forEach((id) => $(id).addEventListener('click', closeDrawer));
+document.querySelectorAll('.drawer .tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.t; drawDrawer(); }));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); closeConnect(); } });
+
+/* ---------------------------------------------------------------- events */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.s != null && b.closest('#speedSeg')) { S.speed = +b.dataset.s; save(); }
+  if (b.dataset.c) { S.sc = b.dataset.c; save(); }
+  if (b.dataset.b) { S.broker = b.dataset.b; ticked.clear(); }
+  if (b.id === 'bell') location.hash = 'alerts';
+  if (b.id === 'nextDay') { S.day++; S.t = OPEN; S.acc = 0; const gap = (Math.random() - 0.45) * 0.08; for (const l of S.legs) l.ltp = Math.max(0.05, l.ltp * (1 + gap * (l.qty < 0 ? -1 : 1))); notify('warn', `Day ${S.day} · market open`, 'Saved peaks carried over from the previous session.'); save(); }
+  if (b.id === 'reset') { if (!window.confirm('Reset the simulation?')) return; S = fresh(); ticked.clear(); sigs = {}; save(); }
+  if (b.id === 'mk') {
+    const legs = [...ticked].map(legById).filter(Boolean); if (!legs.length) return;
+    S.spreads.push(mkSpread('s' + Date.now(), $('spName').value.trim() || legs[0].sym.split(' ')[0] + ' spread', S.broker, legs));
+    ticked.clear(); $('spName').value = ''; save(); notify('ok', 'Spread tracked', `${legs.length} legs grouped. Set its rules from the dashboard.`); location.hash = 'dashboard';
+  }
+  const a = b.dataset.a; if (!a) return;
+  const sp = S.spreads.find((s) => s.id === b.dataset.id); if (!sp) return;
+  if (a === 'edit') openDrawer(sp, 'rules');
+  if (a === 'journal') openDrawer(sp, 'journal');
+  if (a === 'rearm') { sp.st.hit = null; save(); }
+  if (a === 'remove') { S.spreads = S.spreads.filter((s) => s !== sp); sigs = {}; save(); }
+});
+document.addEventListener('change', (e) => { const k = e.target.dataset.leg; if (k) { e.target.checked ? ticked.add(k) : ticked.delete(k); } });
+/* ---------------------------------------------------------------- sign in (preview: demo / demo) */
+const AUTH_KEY = 'profittrail-session';
+let fails = 0, lockedUntil = 0;
+const signedIn = () => { try { return sessionStorage.getItem(AUTH_KEY) === '1'; } catch { return false; } };
+$('login').hidden = signedIn();
+$('loginForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (Date.now() < lockedUntil) { $('lerr').textContent = `Too many attempts. Try again in ${Math.ceil((lockedUntil - Date.now()) / 1000)} s.`; return; }
+  if ($('lu').value.trim().toLowerCase() === 'demo' && $('lp').value === 'demo') {
+    try { sessionStorage.setItem(AUTH_KEY, '1'); } catch { /* private mode */ }
+    fails = 0; $('lerr').textContent = ''; $('lp').value = ''; $('login').hidden = true; sigs = {}; render();
+  } else {
+    fails++; $('lp').value = '';
+    if (fails >= 5) { lockedUntil = Date.now() + 30000; fails = 0; $('lerr').textContent = 'Too many attempts. Sign-in paused (15 minutes on the live version, 30 s here).'; }
+    else $('lerr').textContent = 'Wrong username or password.';
+  }
+});
+$('logout').addEventListener('click', () => { try { sessionStorage.removeItem(AUTH_KEY); } catch { /* ignore */ } $('login').hidden = false; $('lu').focus(); });
+
+/* ---------------------------------------------------------------- connect a real account */
+const CONNECT = {
+  angel: { title: 'Connect AngelOne', sub: 'SmartAPI · read positions, live prices, exit orders', html: `
+    <div class="callout warn">This is a preview. Do not type real details here: nothing is sent or saved. On the live version they are stored only on your own server and never shown again.</div>
+    <div><div style="font-weight:600;margin-bottom:8px">Before you start (one time)</div><ol class="steps">
+      <li>Go to <b>smartapi.angelone.in</b>, sign in with your AngelOne client ID and create an app (<b>Trading APIs</b>). Copy the <b>API key</b>.</li>
+      <li>On the same site open <b>Enable TOTP</b>. It shows a QR code and a <b>secret key</b>. Scan the QR in Google Authenticator and copy the secret key.</li>
+      <li>In the app's settings, register the server's <b>static IP</b> shown below (needed for orders under SEBI's rules).</li></ol></div>
+    <label class="f">API key<input type="text" autocomplete="off" data-c></label>
+    <label class="f">Client ID<input type="text" autocomplete="off" data-c></label>
+    <label class="f">Login PIN<input type="text" autocomplete="off" data-c style="-webkit-text-security:disc"></label>
+    <label class="f">TOTP secret key (the long key, not the 6-digit code)<input type="text" autocomplete="off" data-c style="-webkit-text-security:disc"></label>
+    <div class="callout info">Static IP to register with AngelOne: <b>shown here on the live server</b></div>
+    <div class="muted small">After connecting, ProfitTrail logs in every morning by itself, loads your positions, and stays within AngelOne's API limits. Login stops after 2 failed attempts so your account is never locked.</div>` },
+  zerodha: { title: 'Connect Zerodha', sub: 'Kite Connect · positions and exit orders', html: `
+    <div class="callout warn">This is a preview. Do not type real details here: nothing is sent or saved.</div>
+    <div><div style="font-weight:600;margin-bottom:8px">Before you start (one time)</div><ol class="steps">
+      <li>Go to <b>developers.kite.trade</b> and create an app. The <b>Personal</b> plan is free for orders; live prices come from AngelOne, or Zerodha's ₹500/month plan.</li>
+      <li>Set the app's <b>Redirect URL</b> to the address shown below.</li>
+      <li>Copy the <b>API key</b> and <b>API secret</b>, and register the server's <b>static IP</b> in the app.</li></ol></div>
+    <label class="f">API key<input type="text" autocomplete="off" data-c></label>
+    <label class="f">API secret<input type="text" autocomplete="off" data-c style="-webkit-text-security:disc"></label>
+    <div class="callout info">Redirect URL: <b>https://your-server/zerodha/callback</b> (exact address shown on the live server)</div>
+    <div><div style="font-weight:600;margin-bottom:8px">Every morning</div><div class="muted small">Zerodha's login expires daily. At 8:45 AM you get a Telegram message with a login link. Tap it, log in to Zerodha once, and ProfitTrail is connected for the day.</div></div>` },
+  telegram: { title: 'Set up Telegram alerts', sub: 'Your own bot sends alerts to your phone', html: `
+    <ol class="steps">
+      <li>In Telegram, open <b>@BotFather</b>, send <b>/newbot</b>, choose a name. Copy the <b>bot token</b> it gives you.</li>
+      <li>Open your new bot and press <b>Start</b>.</li>
+      <li>Open <b>@userinfobot</b> and press Start: it replies with your <b>chat ID</b>.</li>
+      <li>Paste both below and press Send test message.</li></ol>
+    <div class="callout warn">Never send the bot token by email or WhatsApp. If it has been shared, send <b>/revoke</b> to @BotFather to get a new one.</div>
+    <label class="f">Bot token<input type="text" autocomplete="off" data-c style="-webkit-text-security:disc"></label>
+    <label class="f">Chat ID<input type="text" autocomplete="off" data-c></label>` },
+};
+let connecting = null;
+function openConnect(k) {
+  connecting = k; const c = CONNECT[k];
+  $('cTitle').textContent = c.title; $('cSub').textContent = c.sub; $('cBody').innerHTML = c.html;
+  $('cGo').textContent = k === 'telegram' ? 'Send test message' : 'Connect';
+  $('cDrawer').classList.add('on'); $('scrim').classList.add('on'); $('cDrawer').setAttribute('aria-hidden', 'false');
+}
+function closeConnect() { $('cBody').innerHTML = ''; $('cDrawer').classList.remove('on'); $('cDrawer').setAttribute('aria-hidden', 'true'); if (!$('drawer').classList.contains('on')) $('scrim').classList.remove('on'); connecting = null; }
+['cClose', 'cCancel'].forEach((id) => $(id).addEventListener('click', closeConnect));
+$('scrim').addEventListener('click', closeConnect);
+$('cGo').addEventListener('click', () => {
+  if (!connecting) return;
+  document.querySelectorAll('#cBody [data-c]').forEach((i) => { i.value = ''; }); // nothing is kept in the preview
+  $('cBody').insertAdjacentHTML('afterbegin', '<div class="callout ok">Preview only: on the live server this step logs in to your account, loads your positions and switches this broker from Paper to Live. The details you typed have been cleared.</div>');
+  $('cBody').scrollTop = 0;
+});
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-connect]'); if (b) openConnect(b.dataset.connect); });
+
+$('simToggle').addEventListener('click', () => { const m = $('sim').classList.toggle('min'); $('simToggle').setAttribute('aria-expanded', String(!m)); });
+if (matchMedia('(max-width:760px)').matches) { $('sim').classList.add('min'); $('simToggle').setAttribute('aria-expanded', 'false'); }
+window.addEventListener('hashchange', route);
+route();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
