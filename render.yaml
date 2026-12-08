@@ -1,0 +1,26 @@
+# Render blueprint: one always-on web service with a small disk for the login, settings, spreads and alerts.
+# In Render: New > Blueprint > pick this repo. Then set PT_SETUP_CODE (any secret phrase) before the first visit.
+services:
+  - type: web
+    name: profittrail
+    runtime: node
+    plan: starter          # always on; the free plan sleeps and would miss alerts
+    region: singapore
+    buildCommand: "echo no build step"
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PT_DATA_DIR
+        value: /var/data
+      - key: PT_SECURE_COOKIE
+        value: "1"
+      - key: PT_TRUST_PROXY
+        value: "1"
+      - key: PT_SETUP_CODE
+        sync: false        # entered by hand in Render, never stored in the repo
+    disk:
+      name: profittrail-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -1,0 +1,3 @@
+# Holds the AngelOne login, Telegram token, spreads and alerts. Never commit or share it.
+data/
+node_modules/
