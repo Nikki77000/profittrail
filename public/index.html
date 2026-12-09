@@ -1,396 +1,662 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Profit Trail</title>
+<meta name="robots" content="noindex,nofollow">
+<title>ProfitTrail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#1C1B19; --muted:#6b675f; --line:#e6e1d6; --bg:#F9F7F2; --card:#fff; --gold:#FCBD5C; --green:#1f8a4c; --red:#c0392b; --amber:#b7791f; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-  header { background:var(--ink); color:#fff; padding:14px 20px; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; }
-  header h1 { margin:0; font:700 20px/1.2 Montserrat, Inter, sans-serif; color:var(--gold); }
-  .pill { padding:3px 10px; border-radius:99px; font-size:12px; font-weight:600; background:#3a3833; }
-  .pill.live { background:var(--green); } .pill.demo { background:var(--amber); } .pill.bad { background:var(--red); }
-  main { max-width:1180px; margin:0 auto; padding:18px 16px 60px; display:grid; gap:18px; }
-  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
-  h2 { margin:0 0 10px; font:700 17px/1.3 Montserrat, Inter, sans-serif; }
-  .err { background:#fdecea; color:var(--red); border:1px solid #f5c6c0; border-radius:8px; padding:10px 14px; }
-  .note { color:var(--muted); font-size:13px; }
-  table { width:100%; border-collapse:collapse; }
-  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); font-size:14px; }
-  th { font-size:12px; color:var(--muted); font-weight:600; }
-  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .pos { color:var(--green); } .neg { color:var(--red); }
-  input[type=text], input[type=password], input[type=number] { width:100%; padding:8px 10px; border:1px solid #d6d0c3; border-radius:6px; font:inherit; background:#fff; }
-  label { font-size:13px; color:var(--muted); display:block; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px 14px; }
-  button { font:600 14px Inter, sans-serif; padding:8px 14px; border-radius:6px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; }
-  button.ghost { background:#fff; color:var(--ink); } button.warn { background:#fff; color:var(--red); border-color:var(--red); }
-  button:focus-visible, input:focus-visible { outline:3px solid var(--gold); outline-offset:1px; }
-  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(330px, 1fr)); gap:14px; }
-  .card { border:1px solid var(--line); border-radius:10px; padding:14px; background:#fffdf8; }
-  .card.trig { border-color:var(--red); background:#fff6f5; }
-  .card h3 { margin:0; font:700 15px Montserrat, Inter, sans-serif; }
-  .mtm { font:700 30px/1.1 Montserrat, Inter, sans-serif; margin:8px 0 4px; font-variant-numeric:tabular-nums; }
-  .kv { display:grid; grid-template-columns:1fr auto; gap:2px 10px; font-size:13px; }
-  .kv b { font-variant-numeric:tabular-nums; }
-  .status { font-size:12px; font-weight:700; padding:2px 8px; border-radius:99px; background:#eee; }
-  .status.trig { background:var(--red); color:#fff; } .status.armed { background:var(--green); color:#fff; } .status.off { background:#ccc; }
-  fieldset { border:1px solid var(--line); border-radius:8px; margin:10px 0 0; padding:8px 10px 10px; }
-  legend { font-size:13px; font-weight:600; }
-  .alerts li { padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; list-style:none; }
-  .alerts ul { margin:0; padding:0; max-height:340px; overflow:auto; }
-  pre { background:#1C1B19; color:#e8e4da; padding:10px; border-radius:8px; font-size:12px; max-height:240px; overflow:auto; white-space:pre-wrap; }
-  details > summary { cursor:pointer; font-weight:700; font-family:Montserrat, Inter, sans-serif; }
-  @media (max-width:600px) { .mtm { font-size:24px; } th:nth-child(4), td:nth-child(4) { display:none; } }
+:root{
+  --bg:#f4f5f7;--surface:#fff;--sunken:#f9fafb;--line:#e4e7ec;--line2:#eef0f3;
+  --text:#1d2433;--muted:#667085;--faint:#98a2b3;
+  --blue:#2563eb;--blue-soft:#eaf1ff;--green:#12805c;--green-soft:#e6f4ee;--red:#d92d20;--red-soft:#fdecea;--amber:#b54708;--amber-soft:#fef4e6;
+  --radius:8px;--shadow:0 1px 2px rgba(16,24,40,.05);--shadow-lg:0 12px 32px rgba(16,24,40,.14);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1218;--surface:#161a22;--sunken:#12161d;--line:#262c38;--line2:#1e232d;
+  --text:#e6e9ef;--muted:#98a2b3;--faint:#667085;
+  --blue:#5b8cff;--blue-soft:#1a2440;--green:#3ccf91;--green-soft:#11291f;--red:#ff6b5e;--red-soft:#33161a;--amber:#f5a524;--amber-soft:#2e2310;
+  --shadow:none;--shadow-lg:0 12px 32px rgba(0,0,0,.5);
+}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;letter-spacing:-.01em}
+button{font:inherit;color:inherit}
+a{color:var(--blue);text-decoration:none}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+
+.side{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 18px 14px;font-weight:700;font-size:16px}
+.nav{padding:6px 10px;display:grid;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;color:var(--muted);font-weight:500;position:relative}
+.nav a:hover{background:var(--sunken);color:var(--text)}
+.nav a.on{background:var(--blue-soft);color:var(--blue)}
+.nav a .count{margin-left:auto;background:var(--red);color:#fff;font-size:11px;font-weight:600;border-radius:99px;padding:0 6px;line-height:18px}
+.nav svg{width:18px;height:18px;flex:none}
+.side-foot{margin-top:auto;padding:14px;border-top:1px solid var(--line);display:grid;gap:8px;font-size:13px}
+.conn{display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.dot.off{background:var(--faint)}.dot.red{background:var(--red)}.dot.amber{background:var(--amber)}
+
+.main{display:flex;flex-direction:column;min-width:0}
+.top{height:60px;display:flex;align-items:center;gap:16px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top h1{font-size:17px;font-weight:600;margin:0}
+.top .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.mkt{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.badge{font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px}
+.badge.demo{background:var(--amber-soft);color:var(--amber)}.badge.live{background:var(--green-soft);color:var(--green)}
+.iconbtn{position:relative;width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer}
+.iconbtn .pip{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid var(--surface)}
+.menu{position:relative}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-weight:600;font-size:13px;border:0;cursor:pointer;text-transform:uppercase}
+.pop{position:absolute;right:0;top:42px;width:220px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg);padding:6px;z-index:30}
+.pop .who{padding:8px 10px;border-bottom:1px solid var(--line2);margin-bottom:4px}
+.pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px;cursor:pointer}
+.pop button:hover{background:var(--sunken)}
+.content{padding:22px 24px 60px;max-width:1360px;width:100%}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.card-h h2{font-size:14px;font-weight:600;margin:0}
+.card-b{padding:16px}
+.muted{color:var(--muted)}.faint{color:var(--faint)}.small{font-size:12px}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--sunken)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn svg{width:16px;height:16px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--sunken);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.pill.green{background:var(--green-soft);color:var(--green);border-color:transparent}
+.pill.red{background:var(--red-soft);color:var(--red);border-color:transparent}
+.pill.blue{background:var(--blue-soft);color:var(--blue);border-color:transparent}
+.pill.amber{background:var(--amber-soft);color:var(--amber);border-color:transparent}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:500;color:var(--muted);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--sunken);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.r{text-align:right}
+.tablewrap{overflow-x:auto}
+input[type=text],input[type=password],input[type=number],select{width:100%;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;font-size:14px}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
+label.f{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--sunken)}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:5px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(16,24,40,.12)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:8px;margin-bottom:16px;font-size:13px}
+.banner.err{background:var(--red-soft);color:var(--red)}.banner.info{background:var(--blue-soft);color:var(--blue)}.banner.warn{background:var(--amber-soft);color:var(--amber)}
+.banner b{font-weight:600}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.kpi{padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:500}
+.kpi .v{font-size:22px;font-weight:600;margin-top:4px}
+.kpi .s{font-size:12px;color:var(--faint);margin-top:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.strat .head{display:flex;align-items:flex-start;gap:10px;padding:14px 16px 0}
+.strat .name{font-weight:600}
+.strat .legs{font-size:12px;color:var(--muted);margin-top:2px}
+.strat .mtmrow{display:flex;align-items:baseline;gap:12px;padding:10px 16px 0}
+.strat .mtm{font-size:26px;font-weight:600}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);margin-top:12px}
+.metrics>div{padding:10px 16px;border-right:1px solid var(--line2)}
+.metrics>div:last-child{border-right:0}
+.metrics .l{font-size:11px;color:var(--muted)}
+.metrics .v{font-size:13px;font-weight:600;margin-top:2px}
+.chart{position:relative;height:170px;margin:6px 4px 0}
+.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.strat .foot{display:flex;align-items:center;gap:8px;padding:10px 16px;flex-wrap:wrap}
+.strat .foot .gap{margin-left:auto}
+.strat.hit{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+.strat.off{opacity:.7}
+.warnline{font-size:12px;color:var(--red);padding:6px 16px 0}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+
+.scrim{position:fixed;inset:0;background:rgba(16,24,40,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(460px,100%);background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow-lg);transform:translateX(100%);transition:transform .22s ease;z-index:21;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer .dh{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.drawer .dh h3{margin:0;font-size:15px;font-weight:600}
+.drawer .db{padding:18px;overflow:auto;flex:1;display:grid;gap:16px;align-content:start}
+.drawer .df{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.rule{border:1px solid var(--line);border-radius:8px}
+.rule .rh{display:flex;align-items:center;gap:10px;padding:10px 12px;font-weight:600}
+.rule .rh small{font-weight:400;color:var(--muted);display:block;font-size:12px}
+.rule .rb{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px 12px}
+.rule.off .rb{opacity:.45;pointer-events:none}
+.switch{margin-left:auto;position:relative;width:34px;height:20px;flex:none}
+.switch input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.15s}
+.switch span::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch input:checked+span{background:var(--blue)}
+.switch input:checked+span::after{transform:translateX(14px)}
+.steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:13px;color:var(--muted)}
+.steps b{color:var(--text);font-weight:600}
+
+.toasts{position:fixed;top:70px;right:20px;display:grid;gap:8px;z-index:40;width:min(360px,calc(100% - 40px))}
+.toast{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:8px;box-shadow:var(--shadow-lg);padding:10px 12px;font-size:13px;animation:in .2s ease}
+.toast.exit{border-left-color:var(--red)}.toast.ok{border-left-color:var(--green)}.toast.warn{border-left-color:var(--amber)}
+.toast b{display:block;font-size:12px;margin-bottom:2px}
+@keyframes in{from{transform:translateY(-6px);opacity:0}}
+.tg{display:grid;gap:10px;max-width:640px}
+.tg .m{background:var(--surface);border:1px solid var(--line);border-radius:12px 12px 12px 4px;padding:10px 12px;box-shadow:var(--shadow)}
+.tg .m .meta{font-size:11px;color:var(--faint);margin-top:4px;display:flex;justify-content:space-between;gap:10px}
+.tg .m.exit{border-left:3px solid var(--red)}.tg .m.ok{border-left:3px solid var(--green)}.tg .m.warn{border-left:3px solid var(--amber)}
+.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.page{display:none}.page.on{display:block}
+.sel-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line2);background:var(--sunken);flex-wrap:wrap}
+.brk{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:8px}
+.brk .bh{display:flex;align-items:center;gap:10px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;max-height:260px;overflow:auto;white-space:pre-wrap;margin:0}
+.gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px}
+.gate .box{width:min(420px,100%);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lg);padding:26px;display:grid;gap:14px}
+
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.set-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;bottom:0;top:auto;height:auto;width:100%;z-index:10;border-right:0;border-top:1px solid var(--line);flex-direction:row}
+  .brand,.side-foot{display:none}
+  .nav{grid-auto-flow:column;grid-auto-columns:1fr;width:100%;padding:4px}
+  .nav a{flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;text-align:center}
+  .nav a .count{position:absolute;margin:0 0 0 22px;font-size:10px}
+  .top{padding:0 14px}.content{padding:16px 14px 110px}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics>div:nth-child(2){border-right:0}.metrics>div:nth-child(-n+2){border-bottom:1px solid var(--line2)}
+  .mkt .lbl,.hide-sm{display:none}
+  .fields,.rule .rb{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>Profit Trail</h1>
-  <span id="mode" class="pill">...</span>
-  <span id="market" class="pill">...</span>
-  <span id="updated" class="note" style="color:#cfc9bc"></span>
-  <span class="note" style="color:#cfc9bc;margin-left:auto">Alerts only. This tool never places orders.</span>
-  <span id="who" class="note" style="color:#fff"></span>
-  <button id="signout" class="ghost" style="padding:5px 12px">Sign out</button>
-</header>
-<style>#pwGate{position:fixed;inset:0;z-index:20;background:rgba(28,27,25,.6);display:grid;place-items:center;padding:16px}#pwGate[hidden]{display:none}</style>
-<div id="pwGate" hidden>
-  <section style="max-width:420px;width:100%">
-    <h2>Choose your own password</h2>
-    <p class="note">You signed in with a temporary password from the admin. Set your own to continue (at least 10 characters).</p>
-    <div class="grid" style="grid-template-columns:1fr">
-      <div><label for="g1">Temporary password</label><input id="g1" type="password" autocomplete="current-password"></div>
-      <div><label for="g2">New password</label><input id="g2" type="password" autocomplete="new-password"></div>
-      <div><label for="g3">Repeat new password</label><input id="g3" type="password" autocomplete="new-password"></div>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#2563eb"/><path d="M5 18l5-6 4 3 7-8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 20.5h16" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-dasharray="2 2.4"/></svg>
+      ProfitTrail
     </div>
-    <div class="row"><button id="gSave">Save password</button><span id="gMsg" class="note"></span></div>
-  </section>
+    <nav class="nav" id="nav">
+      <a href="#dashboard" data-p="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+      <a href="#positions" data-p="positions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Positions</a>
+      <a href="#alerts" data-p="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0"/></svg>Alerts<span class="count" id="navCount" hidden></span></a>
+      <a href="#settings" data-p="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</a>
+      <a href="#users" data-p="users" id="navUsers" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.5a6.5 6.5 0 013.5 5.5"/></svg>Users</a>
+    </nav>
+    <div class="side-foot">
+      <div class="conn"><span class="dot" id="fBroker"></span><span id="fBrokerTxt">AngelOne</span></div>
+      <div class="conn"><span class="dot" id="fTg"></span><span id="fTgTxt">Telegram</span></div>
+      <div class="faint small">Alerts only · never places orders</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <h1 id="title">Dashboard</h1>
+      <div class="right">
+        <span class="badge demo" id="modeBadge">Demo</span>
+        <span class="mkt"><span class="dot" id="mktDot"></span><span class="lbl" id="mktLbl">Market</span><span class="num hide-sm" id="updated"></span></span>
+        <button class="iconbtn" id="bell" aria-label="Alerts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0"/></svg><span class="pip" id="pip" hidden></span></button>
+        <div class="menu">
+          <button class="avatar" id="avatar" aria-haspopup="true" aria-expanded="false">··</button>
+          <div class="pop" id="pop" hidden>
+            <div class="who"><b id="popName"></b><div class="muted small" id="popRole"></div></div>
+            <button data-go="settings">Change password</button>
+            <button id="signout">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="banner err" id="errBanner" hidden></div>
+      <div class="banner warn" id="demoBanner" hidden><div><b>Demo mode:</b> prices are simulated. Connect AngelOne in <a href="#settings">Settings</a> and switch to Live to watch your real positions.</div></div>
+
+      <section class="page" id="p-dashboard">
+        <div class="kpis">
+          <div class="card kpi"><div class="l">Open MTM</div><div class="v num" id="kMtm">–</div><div class="s" id="kMtmS"></div></div>
+          <div class="card kpi"><div class="l">Spreads watched</div><div class="v num" id="kCount">–</div><div class="s" id="kCountS"></div></div>
+          <div class="card kpi"><div class="l">Exit alerts</div><div class="v num" id="kHit">–</div><div class="s">waiting for action</div></div>
+          <div class="card kpi"><div class="l">Alerts today</div><div class="v num" id="kAlerts">–</div><div class="s" id="kAlertsS"></div></div>
+        </div>
+        <div class="grid2" id="strats"></div>
+      </section>
+
+      <section class="page" id="p-positions">
+        <div class="card">
+          <div class="card-h"><h2>Positions</h2><span class="muted small" id="posInfo" style="margin-left:auto"></span></div>
+          <div class="tablewrap"><table>
+            <thead><tr><th style="width:36px"></th><th>Instrument</th><th class="r">Qty</th><th class="r">LTP</th><th class="r">P&amp;L</th><th>Spread</th></tr></thead>
+            <tbody id="posBody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+          </table></div>
+          <div class="sel-bar">
+            <span class="muted small" id="selInfo">Select the legs that make up one spread.</span>
+            <input type="text" id="spName" placeholder="Spread name, e.g. NIFTY iron condor" style="max-width:260px;margin-left:auto">
+            <button class="btn primary" id="mk" disabled>Track as spread</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p-alerts">
+        <div class="card"><div class="card-h"><h2>Alerts</h2><span class="muted small" style="margin-left:auto">Also sent to your Telegram</span></div>
+          <div class="card-b" style="background:var(--sunken)"><div class="tg" id="tgList"></div></div></div>
+      </section>
+
+      <section class="page" id="p-settings">
+        <div class="set-grid">
+          <div class="card" style="grid-column:1/-1"><div class="card-h"><h2>Mode</h2></div><div class="card-b" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+            <div class="seg" id="modeSeg"><button data-m="demo">Demo</button><button data-m="live">Live · AngelOne</button></div>
+            <span class="muted small" id="modeNote"></span>
+          </div></div>
+
+          <div class="card"><div class="card-h"><h2>AngelOne</h2><span class="pill" id="angelPill" style="margin-left:auto"></span></div><div class="card-b" style="display:grid;gap:14px">
+            <ol class="steps">
+              <li>At <b>smartapi.angelone.in</b>, create an app (Trading APIs) and copy the <b>API key</b>.</li>
+              <li>Open <b>Enable TOTP</b> there and copy the <b>secret key</b> (the long one, not the 6-digit code).</li>
+            </ol>
+            <div class="fields">
+              <label class="f">API key<input type="password" id="apiKey" autocomplete="off"></label>
+              <label class="f">Client ID<input type="text" id="clientCode" autocomplete="off"></label>
+              <label class="f">Login PIN<input type="password" id="pin" autocomplete="off"></label>
+              <label class="f">TOTP secret key<input type="password" id="totpSecret" autocomplete="off"></label>
+            </div>
+            <div class="muted small">Stored encrypted. Never shown again; leave a box empty to keep what is saved. ProfitTrail logs in every morning by itself.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="saveAngel">Save</button><button class="btn" id="angelLogin">Test login</button><span class="muted small" id="angelMsg" style="align-self:center"></span></div>
+          </div></div>
+
+          <div class="card"><div class="card-h"><h2>Telegram</h2><span class="pill" id="tgPill" style="margin-left:auto"></span></div><div class="card-b" style="display:grid;gap:14px">
+            <ol class="steps">
+              <li>In Telegram, <b>@BotFather</b> → <b>/newbot</b> → copy the <b>bot token</b>. Open your bot and press <b>Start</b>.</li>
+              <li><b>@userinfobot</b> → Start → it replies with your <b>chat ID</b>.</li>
+            </ol>
+            <div class="fields">
+              <label class="f">Bot token<input type="password" id="tgToken" autocomplete="off"></label>
+              <label class="f">Chat ID<input type="text" id="tgChat" autocomplete="off"></label>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="saveTg">Save</button><button class="btn" id="tgTest">Send test message</button><span class="muted small" id="tgMsg" style="align-self:center"></span></div>
+          </div></div>
+
+          <div class="card"><div class="card-h"><h2>Timing</h2></div><div class="card-b" style="display:grid;gap:14px">
+            <div class="fields">
+              <label class="f">Check prices every (seconds)<input type="number" id="pricesEvery" min="1" max="30"></label>
+              <label class="f">Refresh positions every (seconds)<input type="number" id="positionsEvery" min="5" max="120"></label>
+            </div>
+            <div class="muted small">Broker calls are always spaced under AngelOne's limits, whatever is set here.</div>
+            <div><button class="btn" id="saveTiming">Save</button> <span class="muted small" id="timingMsg"></span></div>
+          </div></div>
+
+          <div class="card"><div class="card-h"><h2>Your account</h2><span class="muted small" id="acctName" style="margin-left:auto"></span></div><div class="card-b" style="display:grid;gap:12px">
+            <label class="f">Current password<input type="password" id="pw1" autocomplete="current-password"></label>
+            <div class="fields">
+              <label class="f">New password (10+ characters)<input type="password" id="pw2" autocomplete="new-password"></label>
+              <label class="f">Repeat new password<input type="password" id="pw3" autocomplete="new-password"></label>
+            </div>
+            <div><button class="btn" id="pwSave">Change password</button> <span class="muted small" id="pwMsg"></span></div>
+          </div></div>
+
+          <div class="card" style="grid-column:1/-1"><div class="card-h"><h2>Activity</h2><span class="muted small" style="margin-left:auto">Latest engine messages</span></div><div class="card-b"><pre class="log" id="log"></pre></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="p-users">
+        <div class="card">
+          <div class="card-h"><h2>Users</h2><span class="muted small" style="margin-left:auto">Each user has their own broker, spreads and alerts</span></div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+            <tbody id="userBody"></tbody>
+          </table></div>
+          <div class="sel-bar">
+            <input type="text" id="nuName" placeholder="Username" style="max-width:200px">
+            <input type="text" id="nuPass" placeholder="Temporary password (10+)" style="max-width:220px">
+            <select id="nuRole" style="max-width:120px"><option value="user">User</option><option value="admin">Admin</option></select>
+            <button class="btn primary" id="nuAdd">Add user</button>
+            <span class="muted small" id="nuMsg"></span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
 </div>
-<main>
-  <div id="error" class="err" hidden></div>
 
-  <section>
-    <details id="settingsBox">
-      <summary>Settings: broker, Telegram, mode</summary>
-      <div class="row">
-        <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="radio" name="mode" value="demo"> Demo (made-up prices, for trying the alerts)</label>
-        <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="radio" name="mode" value="live"> Live (AngelOne)</label>
-      </div>
-      <fieldset><legend>AngelOne SmartAPI</legend>
-        <div class="grid">
-          <div><label for="apiKey">API key</label><input id="apiKey" type="password" autocomplete="off"></div>
-          <div><label for="clientCode">Client ID</label><input id="clientCode" type="text" autocomplete="off"></div>
-          <div><label for="pin">PIN (the login PIN)</label><input id="pin" type="password" autocomplete="off"></div>
-          <div><label for="totpSecret">TOTP secret (the key from 2FA setup, not the 6-digit code)</label><input id="totpSecret" type="password" autocomplete="off"></div>
-        </div>
-        <p class="note">Saved only on this computer, in the data folder. Never shown again. Leave a box empty to keep what is saved. The 6-digit code is made automatically from the TOTP secret every morning.</p>
-      </fieldset>
-      <fieldset><legend>Telegram</legend>
-        <div class="grid">
-          <div><label for="tgToken">Bot token</label><input id="tgToken" type="password" autocomplete="off"></div>
-          <div><label for="tgChat">Chat ID</label><input id="tgChat" type="text" autocomplete="off"></div>
-        </div>
-      </fieldset>
-      <fieldset><legend>Timing</legend>
-        <div class="grid">
-          <div><label for="pricesEvery">Check prices every (seconds)</label><input id="pricesEvery" type="number" min="1" max="30"></div>
-          <div><label for="positionsEvery">Refresh positions every (seconds)</label><input id="positionsEvery" type="number" min="5" max="120"></div>
-        </div>
-        <p class="note">Calls are spaced to stay under AngelOne's API limits (positions at most about 1 a second, prices well under 10 a second), whatever is set here.</p>
-      </fieldset>
-      <div class="row">
-        <button id="saveCfg">Save settings</button>
-        <button id="login" class="ghost">Log in to AngelOne now</button>
-        <button id="tgTest" class="ghost">Send test Telegram</button>
-        <span id="cfgMsg" class="note"></span>
-      </div>
-      <fieldset><legend>Your account</legend>
-        <div class="grid">
-          <div><label for="pw1">Current password</label><input id="pw1" type="password" autocomplete="current-password"></div>
-          <div><label for="pw2">New password (10+ characters)</label><input id="pw2" type="password" autocomplete="new-password"></div>
-          <div><label for="pw3">Repeat new password</label><input id="pw3" type="password" autocomplete="new-password"></div>
-        </div>
-        <div class="row"><button id="pwSave" class="ghost">Change password</button><span id="pwMsg" class="note"></span></div>
-        <p class="note">Your broker and Telegram details are stored encrypted and only your account can use them.</p>
-      </fieldset>
-    </details>
-  </section>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="dh"><div><h3 id="dTitle">Rules</h3><div class="muted small" id="dSub"></div></div><button class="iconbtn" id="dClose" style="margin-left:auto" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db" id="dBody"></div>
+  <div class="df"><span class="muted small" id="dMsg" style="margin-right:auto"></span><button class="btn" id="dCancel">Cancel</button><button class="btn primary" id="dSave">Save rules</button></div>
+</aside>
 
-  <section id="usersBox" hidden>
-    <details>
-      <summary>Users (admin)</summary>
-      <p class="note">Each user has their own login, broker connection, spreads and alerts. New users get a temporary password and must choose their own when they first sign in.</p>
-      <div style="overflow-x:auto"><table>
-        <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
-        <tbody id="userBody"></tbody>
-      </table></div>
-      <fieldset><legend>Add a user</legend>
-        <div class="grid">
-          <div><label for="nuName">Username</label><input id="nuName" type="text" autocomplete="off"></div>
-          <div><label for="nuPass">Temporary password (10+ characters)</label><input id="nuPass" type="text" autocomplete="off"></div>
-          <div><label for="nuRole">Role</label><select id="nuRole" style="width:100%;padding:8px 10px;border:1px solid #d6d0c3;border-radius:6px;font:inherit"><option value="user">User</option><option value="admin">Admin</option></select></div>
-        </div>
-        <div class="row"><button id="nuAdd">Add user</button><span id="nuMsg" class="note"></span></div>
-      </fieldset>
-    </details>
-  </section>
+<div class="gate" id="gate" hidden>
+  <div class="box">
+    <h2 style="margin:0;font-size:18px">Choose your own password</h2>
+    <div class="muted small">You signed in with a temporary password. Set your own to continue (at least 10 characters).</div>
+    <label class="f">Temporary password<input type="password" id="g1" autocomplete="current-password"></label>
+    <label class="f">New password<input type="password" id="g2" autocomplete="new-password"></label>
+    <label class="f">Repeat new password<input type="password" id="g3" autocomplete="new-password"></label>
+    <button class="btn primary" id="gSave" style="justify-content:center;height:40px">Save password</button>
+    <span class="small" id="gMsg" style="color:var(--red)"></span>
+  </div>
+</div>
 
-  <section>
-    <h2>Positions</h2>
-    <p class="note">Tick the legs of one spread, give it a name, then create it. Each spread is watched on its own.</p>
-    <div style="overflow-x:auto"><table>
-      <thead><tr><th></th><th>Instrument</th><th class="n">Qty</th><th class="n">Live price</th><th class="n">MTM</th></tr></thead>
-      <tbody id="posBody"><tr><td colspan="5" class="note">Loading...</td></tr></tbody>
-    </table></div>
-    <div class="row">
-      <input id="spreadName" type="text" placeholder="Spread name, e.g. NIFTY iron condor Dec" style="max-width:340px">
-      <button id="makeSpread">Create spread from ticked legs</button>
-      <span id="posMsg" class="note"></span>
-    </div>
-  </section>
-
-  <section>
-    <h2>Spreads being watched</h2>
-    <div id="cards" class="cards"><p class="note">No spreads yet. Create one from the positions above.</p></div>
-  </section>
-
-  <section class="alerts">
-    <h2>Alerts</h2>
-    <ul id="alertList"><li class="note">No alerts yet.</li></ul>
-  </section>
-
-  <section>
-    <details><summary>Activity log</summary><pre id="log"></pre></details>
-  </section>
-</main>
+<div class="toasts" id="toasts"></div>
 
 <script>
 {
-  const $ = (id) => document.getElementById(id);
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const rs = (n) => (n === null || n === undefined || !Number.isFinite(Number(n))) ? '–' : (n < 0 ? '-' : '') + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
-  const cls = (n) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
-  const time = (t) => (t ? new Date(t).toLocaleTimeString('en-IN', { hour12: false }) : '–');
-  const api = async (method, url, data) => {
-    const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: data ? JSON.stringify(data) : undefined });
-    const j = await r.json().catch(() => ({}));
-    if (r.status === 401) { location.replace('/login'); throw new Error('Signed out'); }
-    if (!r.ok) throw new Error(j.error || r.statusText);
-    return j;
-  };
-  let state = null, cfgFilled = false, cardIds = '';
-  const ticked = new Set();
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = (n, sign) => (n == null || !isFinite(n)) ? '–' : (n < 0 ? '−' : sign && n > 0 ? '+' : '') + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
+const cl = (n) => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+const clock = (t) => t ? new Date(t).toLocaleTimeString('en-IN', { hour12: false, timeZone: 'Asia/Kolkata' }) : '–';
+const stamp = (t) => t ? new Date(t).toLocaleString('en-IN', { hour12: false, timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
+const TYPE = { TRAIL: 'Profit trail', STOP_LOSS: 'Stop loss', TSL: 'Trailing stop loss', TARGET: 'Target' };
+const KIND = { TRAIL: 'exit', STOP_LOSS: 'exit', TSL: 'exit', TARGET: 'exit', TRAIL_ARMED: 'ok', PROBLEM: 'warn', STALE: 'warn' };
 
-  function fillSettings(s) {
-    if (cfgFilled) return;
-    cfgFilled = true;
-    document.querySelector(`input[name=mode][value=${s.mode}]`).checked = true;
-    const ph = (id, saved) => { $(id).placeholder = saved ? 'Saved (leave empty to keep)' : 'Not set'; };
-    ph('apiKey', s.settings.angel.apiKey); ph('clientCode', s.settings.angel.clientCode); ph('pin', s.settings.angel.pin); ph('totpSecret', s.settings.angel.totpSecret);
-    ph('tgToken', s.settings.telegram.token); ph('tgChat', s.settings.telegram.chatId);
-    $('pricesEvery').value = s.settings.pricesEverySec; $('positionsEvery').value = s.settings.positionsEverySec;
-    if (!s.settings.telegram.token || (s.mode === 'live' && !s.settings.angel.apiKey)) $('settingsBox').open = true;
+async function api(method, url, data) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: data ? JSON.stringify(data) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.replace('/login'); throw new Error('Signed out'); }
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(kind, title, text) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind; el.innerHTML = `<b>${esc(title)}</b>${esc(text)}`;
+  $('toasts').prepend(el); setTimeout(() => el.remove(), 6000);
+  while ($('toasts').children.length > 3) $('toasts').lastChild.remove();
+}
+const flash = (id, text, ok = true) => { $(id).textContent = text; $(id).style.color = ok ? 'var(--green)' : 'var(--red)'; };
+
+/* ---------------------------------------------------------------- routing */
+const PAGES = { dashboard: 'Dashboard', positions: 'Positions', alerts: 'Alerts', settings: 'Settings', users: 'Users' };
+let page = 'dashboard', S = null, sigs = {}, seen = Number(localStorage.getItem('pt-seen') || 0), lastAlertT = null;
+const changed = (k, v) => { if (sigs[k] === v) return false; sigs[k] = v; return true; };
+function route() {
+  page = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard';
+  if (page === 'users' && S && S.me.role !== 'admin') page = 'dashboard';
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('on', p.id === 'p-' + page));
+  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.p === page));
+  $('title').textContent = PAGES[page];
+  sigs = {}; if (S) render(); if (page === 'users') loadUsers();
+}
+
+/* ---------------------------------------------------------------- render */
+function render() {
+  const s = S;
+  // header + chrome
+  const live = s.mode === 'live';
+  $('modeBadge').textContent = live ? 'Live' : 'Demo'; $('modeBadge').className = 'badge ' + (live ? 'live' : 'demo');
+  $('mktLbl').textContent = s.marketOpen ? 'Market open' : 'Market closed'; $('mktDot').className = 'dot' + (s.marketOpen ? '' : ' off');
+  $('updated').textContent = s.lastPriceAt ? '· ' + clock(s.lastPriceAt) : '';
+  $('errBanner').hidden = !s.error; $('errBanner').innerHTML = s.error ? `<div><b>Problem:</b> ${esc(s.error)}</div>` : '';
+  $('demoBanner').hidden = live || page === 'settings';
+  $('avatar').textContent = s.me.username.slice(0, 2); $('popName').textContent = s.me.username; $('popRole').textContent = s.me.role === 'admin' ? 'Admin' : 'User';
+  $('navUsers').hidden = s.me.role !== 'admin';
+  $('gate').hidden = !s.me.mustChange;
+  const a = s.settings.angel, angelSet = a.apiKey && a.clientCode && a.pin && a.totpSecret, tgSet = s.settings.telegram.token && s.settings.telegram.chatId;
+  $('fBroker').className = 'dot ' + (live ? (s.session && !s.error ? '' : 'red') : 'off'); $('fBrokerTxt').textContent = live ? (s.session ? 'AngelOne connected' : 'AngelOne not logged in') : 'Demo prices';
+  $('fTg').className = 'dot ' + (tgSet ? '' : 'off'); $('fTgTxt').textContent = tgSet ? 'Telegram on' : 'Telegram not set';
+  // alerts badge + toasts for new alerts
+  const newest = s.alerts[0]?.t || 0;
+  if (lastAlertT !== null) for (const al of s.alerts) { if (al.t <= lastAlertT) break; toast(KIND[al.type] || 'ok', TYPE[al.type] ? `${TYPE[al.type]} · ${al.spread}` : 'ProfitTrail', al.text); }
+  lastAlertT = newest;
+  if (page === 'alerts') { seen = newest; try { localStorage.setItem('pt-seen', String(seen)); } catch {} }
+  const unseen = s.alerts.filter((x) => x.t > seen).length;
+  $('pip').hidden = !unseen; $('navCount').hidden = !unseen; $('navCount').textContent = unseen > 9 ? '9+' : unseen;
+
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'positions') renderPositions();
+  if (page === 'alerts') renderAlerts();
+  if (page === 'settings') renderSettings();
+}
+
+function renderDashboard() {
+  const sp = S.spreads, open = sp.filter((x) => x.enabled).reduce((t, x) => t + (x.live?.mtm || 0), 0);
+  const today = new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' });
+  const todays = S.alerts.filter((x) => new Date(x.t).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) === today);
+  $('kMtm').textContent = inr(open, true); $('kMtm').className = 'v num ' + cl(open);
+  $('kMtmS').textContent = `${sp.filter((x) => x.enabled).length} active spread${sp.length === 1 ? '' : 's'}`;
+  $('kCount').textContent = sp.length; $('kCountS').textContent = `${sp.filter((x) => x.levels.trailArmed || x.levels.tslLock != null).length} trailing`;
+  $('kHit').textContent = sp.filter((x) => x.state.triggered).length;
+  $('kAlerts').textContent = todays.length; $('kAlertsS').textContent = S.settings.telegram.token ? 'sent to Telegram' : 'Telegram not set up';
+
+  if (changed('strats', sp.map((x) => x.id + x.name + x.legs.length).join())) {
+    $('strats').innerHTML = sp.map((x) => `<article class="card strat" id="c-${x.id}">
+      <div class="head"><div style="flex:1"><div class="name">${esc(x.name)}</div><div class="legs">${x.legs.map((l) => esc(l.symbol)).join(' · ')}</div></div><span class="pill" data-v="st"></span></div>
+      <div class="mtmrow"><span class="mtm num" data-v="mtm"></span><span class="small num" data-v="chg"></span></div>
+      <div class="warnline" data-v="warn" hidden></div>
+      <div class="chart"><svg data-v="chart"></svg></div>
+      <div class="metrics"><div><div class="l">Peak MTM</div><div class="v num" data-v="peak"></div></div><div><div class="l">Trail exit</div><div class="v num" data-v="floor"></div></div>
+        <div><div class="l">Stop loss</div><div class="v num" data-v="stop"></div></div><div><div class="l">Trailing SL lock</div><div class="v num" data-v="lock"></div></div></div>
+      <div class="foot">
+        <button class="btn" data-a="edit" data-id="${x.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Rules</button>
+        <label class="small muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-a="enabled" data-id="${x.id}"> Watching</label>
+        <span class="gap"></span>
+        <button class="btn" data-a="rearm" data-id="${x.id}" data-v="rearm" title="Watch again after an exit alert. The peak is kept.">Re-arm</button>
+        <button class="btn" data-a="resetpeak" data-id="${x.id}" title="Forget the saved peak and start fresh">Reset peak</button>
+        <button class="btn danger" data-a="remove" data-id="${x.id}">Remove</button>
+      </div></article>`).join('') || `<div class="card empty" style="grid-column:1/-1">No spreads yet. Go to <a href="#positions">Positions</a>, select the legs of a spread and track it.</div>`;
   }
-
-  function header(s) {
-    $('mode').textContent = s.mode === 'live' ? 'LIVE: AngelOne' : 'DEMO: made-up prices';
-    $('mode').className = 'pill ' + (s.mode === 'live' ? 'live' : 'demo');
-    $('market').textContent = s.marketOpen ? 'Market open' : 'Market closed';
-    $('updated').textContent = 'Prices ' + time(s.lastPriceAt) + ' · positions ' + time(s.lastPositionsAt);
-    $('error').hidden = !s.error; $('error').textContent = s.error || '';
-    $('who').textContent = s.me ? `${s.me.username}${s.me.role === 'admin' ? ' (admin)' : ''}` : '';
-    $('pwGate').hidden = !s.me?.mustChange;
-    const admin = s.me?.role === 'admin';
-    if (admin && $('usersBox').hidden) { $('usersBox').hidden = false; loadUsers(); }
-    if (!admin) $('usersBox').hidden = true;
+  for (const x of sp) {
+    const c = $('c-' + x.id); if (!c) continue;
+    const v = (k) => c.querySelector(`[data-v="${k}"]`), m = x.live?.mtm, lv = x.levels;
+    v('mtm').textContent = inr(m); v('mtm').className = 'mtm num ' + cl(m);
+    const h = x.hist || [], back = h.find((p) => p[0] >= Date.now() - 60000);
+    v('chg').textContent = back && m != null ? inr(m - back[1], true) + ' · 1 min' : ''; v('chg').className = 'small num ' + (back ? cl(m - back[1]) : '');
+    v('peak').textContent = inr(x.state.peak);
+    v('floor').textContent = lv.trailArmed ? inr(lv.trailFloor) : x.settings.trail.enabled ? 'at ' + inr(x.settings.trail.startAt) : 'Off';
+    v('stop').textContent = lv.stopAt != null ? inr(lv.stopAt) : 'Off';
+    v('lock').textContent = lv.tslLock != null ? inr(lv.tslLock) : x.settings.tsl.enabled ? 'at ' + inr(x.settings.tsl.activateAt) : 'Off';
+    const st = v('st');
+    if (!x.enabled) { st.textContent = 'Paused'; st.className = 'pill'; }
+    else if (x.state.triggered) { st.textContent = (TYPE[x.state.triggered.type] || 'Exit') + ' hit'; st.className = 'pill red'; }
+    else if (lv.trailArmed || lv.tslLock != null) { st.textContent = 'Trailing'; st.className = 'pill green'; }
+    else { st.textContent = 'Watching'; st.className = 'pill blue'; }
+    c.classList.toggle('hit', !!x.state.triggered && x.enabled); c.classList.toggle('off', !x.enabled);
+    c.querySelector('[data-a="enabled"]').checked = x.enabled;
+    v('rearm').hidden = !x.state.triggered;
+    const miss = x.live?.missing?.length || 0; v('warn').hidden = !miss;
+    v('warn').textContent = miss ? `${miss} leg${miss > 1 ? 's' : ''} not in today's positions; MTM leaves ${miss > 1 ? 'them' : 'it'} out.` : '';
+    chart(v('chart'), x, lv);
   }
+}
 
-  async function loadUsers() {
-    try {
-      const { users } = await api('GET', '/api/users');
-      const when = (t) => (t ? new Date(t).toLocaleString('en-IN', { hour12: false }) : 'never');
-      $('userBody').innerHTML = users.map((u) => `<tr data-uid="${u.id}">
-        <td>${esc(u.username)}</td><td>${u.role === 'admin' ? 'Admin' : 'User'}</td>
-        <td>${u.active ? (u.must_change_password ? 'Active · temporary password' : 'Active') : '<span class="neg">Switched off</span>'}</td>
-        <td>${esc(when(u.last_login_at))}</td>
-        <td style="white-space:nowrap"><button class="ghost" data-u="reset">Reset password</button>
-          <button class="ghost" data-u="${u.active ? 'off' : 'on'}">${u.active ? 'Switch off' : 'Switch on'}</button>
-          <button class="warn" data-u="delete">Delete</button></td></tr>`).join('');
-    } catch (e) { $('userBody').innerHTML = `<tr><td colspan="5" class="note">${esc(e.message)}</td></tr>`; }
+function chart(svg, x, lv) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const pts = (x.hist || []).map((p) => p[1]);
+  if (pts.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--faint)" font-size="12">Chart builds up as prices arrive</text>`; return; }
+  const L = 52, R = 74, T = 10, B = 18;
+  const all = pts.concat([0, x.state.peak ?? 0, lv.trailFloor ?? pts[0], lv.stopAt ?? pts[0], lv.tslLock ?? pts[0]]);
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * 0.1 || 500; lo -= pad; hi += pad;
+  const X = (i) => L + i / (pts.length - 1) * (W - L - R), Y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
+  const step = niceStep((hi - lo) / 4); let grid = '';
+  for (let g = Math.ceil(lo / step) * step; g <= hi; g += step) grid += `<line x1="${L}" x2="${W - R}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line2)"/><text x="${L - 8}" y="${Y(g) + 4}" text-anchor="end" font-size="10.5" fill="var(--faint)">${short(g)}</text>`;
+  const used = [];
+  const ref = (v, col, lab, dash) => { if (v == null) return ''; let ty = Y(v) + 4; while (used.some((u) => Math.abs(u - ty) < 13)) ty += 13; used.push(ty);
+    return `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-width="1.2" ${dash ? 'stroke-dasharray="4 3"' : ''}/><text x="${W - R + 6}" y="${ty}" font-size="11" font-weight="500" fill="${col}">${lab}</text>`; };
+  const col = pts.at(-1) >= 0 ? 'var(--green)' : 'var(--red)';
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p).toFixed(1)}`).join('');
+  const t0 = x.hist[0][0], t1 = x.hist.at(-1)[0];
+  svg.innerHTML = `<defs><linearGradient id="g${x.id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".16"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--faint)" stroke-opacity=".6"/>
+    <path d="${path}L${X(pts.length - 1)},${Y(lo)}L${L},${Y(lo)}Z" fill="url(#g${x.id})"/>
+    <path d="${path}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="${X(pts.length - 1)}" cy="${Y(pts.at(-1))}" r="3" fill="${col}"/>
+    <text x="${L}" y="${H - 3}" font-size="10.5" fill="var(--faint)">${clock(t0).slice(0, 5)}</text><text x="${W - R}" y="${H - 3}" text-anchor="end" font-size="10.5" fill="var(--faint)">${clock(t1).slice(0, 5)}</text>
+    ${ref(x.state.peak, 'var(--muted)', 'Peak', true)}${ref(lv.trailFloor, 'var(--amber)', 'Trail exit', true)}${ref(lv.tslLock, 'var(--blue)', 'TSL lock', true)}${ref(lv.stopAt, 'var(--red)', 'Stop loss', false)}`;
+}
+const niceStep = (r) => { const p = 10 ** Math.floor(Math.log10(r || 1)), n = r / p; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p; };
+const short = (v) => Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1).replace('-', '−') + 'k' : String(Math.round(v)).replace('-', '−');
+
+const ticked = new Set();
+function renderPositions() {
+  const P = S.positions, owner = {};
+  for (const x of S.spreads) for (const l of x.legs) owner[l.key] = x.name;
+  $('posInfo').textContent = `${S.mode === 'live' ? 'AngelOne' : 'Demo'} · ${P.length} position${P.length === 1 ? '' : 's'} · refreshed ${clock(S.lastPositionsAt)}`;
+  if (changed('pos', P.map((p) => p.key + (owner[p.key] || '') + p.netqty).join() + [...ticked].join())) {
+    $('posBody').innerHTML = P.map((p) => `<tr><td><input type="checkbox" data-leg="${esc(p.key)}" ${owner[p.key] ? 'disabled' : ''} ${ticked.has(p.key) ? 'checked' : ''} aria-label="Select ${esc(p.symbol)}"></td>
+      <td><b style="font-weight:500">${esc(p.symbol)}</b> <span class="faint small">${esc(p.exchange)}${p.netqty === 0 ? ' · closed' : ''}</span></td>
+      <td class="r num ${p.netqty < 0 ? 'neg' : p.netqty > 0 ? 'pos' : ''}">${p.netqty}</td><td class="r num" data-ltp="${esc(p.key)}"></td><td class="r num" data-pnl="${esc(p.key)}"></td>
+      <td>${owner[p.key] ? `<span class="pill">${esc(owner[p.key])}</span>` : '<span class="faint small">–</span>'}</td></tr>`).join('')
+      || `<tr><td colspan="6" class="empty">${S.mode === 'live' ? 'No positions in your AngelOne account today.' : 'Loading demo positions…'}</td></tr>`;
   }
-
-  function positionsTable(s) {
-    if (!s.positions.length) { $('posBody').innerHTML = '<tr><td colspan="5" class="note">No positions today.</td></tr>'; return; }
-    $('posBody').innerHTML = s.positions.map((p) => `<tr>
-      <td><input type="checkbox" data-key="${esc(p.key)}" ${ticked.has(p.key) ? 'checked' : ''} aria-label="Select ${esc(p.symbol)}"></td>
-      <td>${esc(p.symbol)} <span class="note">${esc(p.exchange)}${p.netqty === 0 ? ' · closed' : ''}</span></td>
-      <td class="n">${esc(p.netqty)}</td><td class="n">${Number(p.live).toFixed(2)}</td>
-      <td class="n ${cls(p.mtm)}">${rs(p.mtm)}</td></tr>`).join('');
+  for (const p of P) {
+    const a = document.querySelector(`[data-ltp="${CSS.escape(p.key)}"]`), b = document.querySelector(`[data-pnl="${CSS.escape(p.key)}"]`);
+    if (a) a.textContent = Number(p.live).toFixed(2);
+    if (b) { b.textContent = inr(p.mtm); b.className = 'r num ' + cl(p.mtm); }
   }
+  const sel = P.filter((p) => ticked.has(p.key)), tot = sel.reduce((t, p) => t + p.mtm, 0);
+  $('selInfo').innerHTML = sel.length ? `<b>${sel.length} leg${sel.length > 1 ? 's' : ''} selected</b> · combined P&amp;L <span class="num ${cl(tot)}">${inr(tot)}</span>` : 'Select the legs that make up one spread.';
+  $('mk').disabled = !sel.length;
+}
 
-  function settingsForm(sp) {
-    const s = sp.settings;
-    const box = (name, field, val, label, type = 'number') => `<div><label>${label}</label><input type="${type}" data-f="${name}.${field}" value="${esc(val)}"></div>`;
-    const chk = (name, on, label) => `<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-f="${name}.enabled" ${on ? 'checked' : ''}> ${label}</label>`;
-    return `
-      <fieldset><legend>${chk('trail', s.trail.enabled, 'Profit trail')}</legend><div class="grid">
-        ${box('trail', 'startAt', s.trail.startAt, 'Start trailing at (₹ MTM)')}${box('trail', 'dropPct', s.trail.dropPct, 'Alert when MTM falls from the peak by (%)')}</div></fieldset>
-      <fieldset><legend>${chk('stopLoss', s.stopLoss.enabled, 'Stop loss')}</legend><div class="grid">
-        ${box('stopLoss', 'amount', s.stopLoss.amount, 'Alert at a loss of (₹)')}</div></fieldset>
-      <fieldset><legend>${chk('tsl', s.tsl.enabled, 'Trailing stop loss')}</legend><div class="grid">
-        ${box('tsl', 'activateAt', s.tsl.activateAt, 'Activate at (₹)')}${box('tsl', 'lockAt', s.tsl.lockAt, 'Lock profit at (₹)')}
-        ${box('tsl', 'stepProfit', s.tsl.stepProfit, 'When profit rises by (₹)')}${box('tsl', 'stepRaise', s.tsl.stepRaise, 'Raise the lock by (₹)')}</div></fieldset>
-      <fieldset><legend>${chk('target', s.target.enabled, 'Profit target (optional)')}</legend><div class="grid">
-        ${box('target', 'amount', s.target.amount, 'Alert at MTM of (₹)')}</div></fieldset>`;
+function renderAlerts() {
+  if (!changed('al', S.alerts.length + ':' + (S.alerts[0]?.t || 0) + ':' + S.alerts.filter((x) => x.sent).length)) return;
+  $('tgList').innerHTML = S.alerts.map((x) => `<div class="m ${KIND[x.type] || ''}"><b>${esc(TYPE[x.type] || (x.type === 'TRAIL_ARMED' ? 'Trailing started' : x.type === 'STALE' ? 'Prices delayed' : x.type === 'PROBLEM' ? 'Problem' : x.type))}${x.spread ? ' · ' + esc(x.spread) : ''}</b>
+    <div>${esc(x.text)}</div><div class="meta"><span>${x.sent === true ? 'Sent to Telegram' : x.sent === false ? 'Telegram not sent' : ''}</span><span>${stamp(x.t)}</span></div></div>`).join('')
+    || '<div class="empty">No alerts yet. They appear here and on Telegram when a rule triggers.</div>';
+}
+
+function renderSettings() {
+  const st = S.settings, a = st.angel, angelSet = a.apiKey && a.clientCode && a.pin && a.totpSecret;
+  document.querySelectorAll('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.m === S.mode));
+  $('modeNote').textContent = S.mode === 'live' ? 'Watching your real AngelOne positions. Alerts only.' : 'Simulated prices for trying the tool.';
+  $('angelPill').textContent = angelSet ? (S.mode === 'live' && S.session ? 'Connected' : 'Saved') : 'Not set'; $('angelPill').className = 'pill ' + (angelSet ? 'green' : '');
+  $('tgPill').textContent = st.telegram.token && st.telegram.chatId ? 'Saved' : 'Not set'; $('tgPill').className = 'pill ' + (st.telegram.token ? 'green' : '');
+  if (changed('ph', JSON.stringify(st))) {
+    const ph = (id, saved) => { $(id).placeholder = saved ? 'Saved · leave empty to keep' : ''; };
+    ph('apiKey', a.apiKey); ph('clientCode', a.clientCode); ph('pin', a.pin); ph('totpSecret', a.totpSecret); ph('tgToken', st.telegram.token); ph('tgChat', st.telegram.chatId);
+    $('pricesEvery').value = st.pricesEverySec; $('positionsEvery').value = st.positionsEverySec;
   }
+  $('acctName').textContent = S.me.username;
+  if (changed('log', S.log.join('\n'))) $('log').textContent = S.log.join('\n') || 'Nothing yet.';
+}
 
-  function buildCards(s) {
-    const ids = s.spreads.map((x) => x.id).join(',');
-    if (ids === cardIds) return;
-    cardIds = ids;
-    if (!s.spreads.length) { $('cards').innerHTML = '<p class="note">No spreads yet. Create one from the positions above.</p>'; return; }
-    $('cards').innerHTML = s.spreads.map((sp) => `<div class="card" id="c-${esc(sp.id)}" data-id="${esc(sp.id)}">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>${esc(sp.name)}</h3><span class="status" data-v="status"></span></div>
-      <div class="note">${sp.legs.map((l) => esc(l.symbol)).join(' · ')}</div>
-      <div class="mtm" data-v="mtm">–</div>
-      <div class="kv">
-        <span>Peak MTM (kept across days)</span><b data-v="peak"></b>
-        <span>Profit trail exit level</span><b data-v="floor"></b>
-        <span>Trailing stop loss lock</span><b data-v="lock"></b>
-        <span>Stop loss at</span><b data-v="stop"></b>
-      </div>
-      <div class="note" data-v="warn" style="color:var(--red)"></div>
-      <details style="margin-top:8px"><summary style="font-size:14px">Rules for this spread</summary>${settingsForm(sp)}
-        <div class="row"><button data-act="save">Save rules</button></div></details>
-      <div class="row">
-        <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-act="enabled" ${sp.enabled ? 'checked' : ''}> Watching</label>
-        <button class="ghost" data-act="rearm" title="After an exit alert, start watching again (peak kept)">Re-arm</button>
-        <button class="ghost" data-act="resetpeak" title="Forget the saved peak and start fresh">Reset peak</button>
-        <button class="warn" data-act="delete">Delete</button>
-      </div></div>`).join('');
+async function loadUsers() {
+  if (S && S.me.role !== 'admin') return;
+  try {
+    const { users } = await api('GET', '/api/users');
+    $('userBody').innerHTML = users.map((u) => `<tr data-uid="${u.id}" data-name="${esc(u.username)}">
+      <td><b style="font-weight:500">${esc(u.username)}</b>${S && u.username === S.me.username ? ' <span class="faint small">(you)</span>' : ''}</td>
+      <td>${u.role === 'admin' ? '<span class="pill blue">Admin</span>' : '<span class="pill">User</span>'}</td>
+      <td>${u.active ? (u.must_change_password ? '<span class="pill amber">Temporary password</span>' : '<span class="pill green">Active</span>') : '<span class="pill red">Switched off</span>'}</td>
+      <td class="muted">${u.last_login_at ? stamp(u.last_login_at) : 'Never'}</td>
+      <td class="r" style="white-space:nowrap"><button class="btn" data-u="reset">Reset password</button> <button class="btn" data-u="${u.active ? 'off' : 'on'}">${u.active ? 'Switch off' : 'Switch on'}</button> <button class="btn danger" data-u="delete">Delete</button></td></tr>`).join('');
+  } catch (e) { $('userBody').innerHTML = `<tr><td colspan="5" class="empty">${esc(e.message)}</td></tr>`; }
+}
+
+/* ---------------------------------------------------------------- rules drawer */
+let editing = null;
+function openRules(x) {
+  editing = x; const r = x.settings;
+  $('dTitle').textContent = x.name; $('dSub').textContent = `${x.legs.length} legs · rules for this spread`; $('dMsg').textContent = '';
+  const num = (p, v, lab) => `<label class="f">${lab}<input type="number" data-d="${p}" value="${v}"></label>`;
+  const rule = (k, title, sub, body) => `<div class="rule ${r[k].enabled ? '' : 'off'}"><div class="rh"><div>${title}<small>${sub}</small></div><label class="switch"><input type="checkbox" data-d="${k}.enabled" ${r[k].enabled ? 'checked' : ''} aria-label="${title}"><span></span></label></div><div class="rb">${body}</div></div>`;
+  $('dBody').innerHTML = `<label class="f">Spread name<input type="text" id="dName" value="${esc(x.name)}"></label>`
+    + rule('trail', 'Profit trail', 'Alert when MTM falls a set % from its highest point. The peak carries across days.', num('trail.startAt', r.trail.startAt, 'Start trailing at (₹)') + num('trail.dropPct', r.trail.dropPct, 'Fall from peak (%)'))
+    + rule('stopLoss', 'Stop loss', 'Alert if the spread loses this much.', num('stopLoss.amount', r.stopLoss.amount, 'Maximum loss (₹)'))
+    + rule('tsl', 'Trailing stop loss', 'Locks a profit and raises it as profit grows.', num('tsl.activateAt', r.tsl.activateAt, 'Activate at (₹)') + num('tsl.lockAt', r.tsl.lockAt, 'Lock profit at (₹)') + num('tsl.stepProfit', r.tsl.stepProfit, 'For every rise of (₹)') + num('tsl.stepRaise', r.tsl.stepRaise, 'Raise lock by (₹)'))
+    + rule('target', 'Profit target', 'Optional. Off lets profits run.', num('target.amount', r.target.amount, 'Alert at MTM of (₹)'))
+    + '<div class="muted small">After an exit alert the spread goes quiet until you press Re-arm. Automatic exit orders come in a later version.</div>';
+  $('drawer').classList.add('on'); $('scrim').classList.add('on'); $('drawer').setAttribute('aria-hidden', 'false');
+}
+function closeRules() { $('drawer').classList.remove('on'); $('scrim').classList.remove('on'); $('drawer').setAttribute('aria-hidden', 'true'); editing = null; }
+$('dBody').addEventListener('change', (e) => { const el = e.target; if (el.type === 'checkbox' && el.dataset.d) el.closest('.rule').classList.toggle('off', !el.checked); });
+$('dSave').addEventListener('click', async () => {
+  if (!editing) return;
+  const settings = {};
+  for (const el of $('dBody').querySelectorAll('[data-d]')) { const [g, f] = el.dataset.d.split('.'); (settings[g] ||= {})[f] = el.type === 'checkbox' ? el.checked : Number(el.value); }
+  try { await api('PUT', '/api/spreads/' + editing.id, { name: $('dName').value, settings }); toast('ok', 'Saved', `Rules updated for ${$('dName').value}.`); closeRules(); sigs = {}; poll(); }
+  catch (e) { flash('dMsg', e.message, false); }
+});
+['dClose', 'dCancel', 'scrim'].forEach((id) => $(id).addEventListener('click', closeRules));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeRules(); $('pop').hidden = true; } });
+
+/* ---------------------------------------------------------------- actions */
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button, [data-a]'); if (!b) { if (!e.target.closest('.menu')) $('pop').hidden = true; return; }
+  if (b.id === 'bell') location.hash = 'alerts';
+  if (b.id === 'avatar') { $('pop').hidden = !$('pop').hidden; b.setAttribute('aria-expanded', String(!$('pop').hidden)); return; }
+  if (b.dataset.go) { $('pop').hidden = true; location.hash = b.dataset.go; setTimeout(() => $('pw1').focus(), 50); }
+  if (!e.target.closest('.menu')) $('pop').hidden = true;
+  if (b.dataset.m && b.dataset.m !== S.mode) {
+    try { await api('POST', '/api/config', { mode: b.dataset.m }); toast('ok', 'Mode changed', b.dataset.m === 'live' ? 'Now watching your AngelOne account.' : 'Back to simulated prices.'); sigs = {}; poll(); }
+    catch (err) { toast('warn', 'Could not change mode', err.message); }
   }
+  const a = b.dataset.a; if (!a || a === 'enabled') return;
+  const x = S.spreads.find((y) => y.id === b.dataset.id); if (!x) return;
+  try {
+    if (a === 'edit') openRules(x);
+    if (a === 'rearm') { await api('POST', `/api/spreads/${x.id}/rearm`, {}); toast('ok', 'Re-armed', `${x.name} is being watched again.`); }
+    if (a === 'resetpeak') { if (!confirm(`Forget the saved peak for ${x.name}?`)) return; await api('POST', `/api/spreads/${x.id}/resetpeak`, {}); }
+    if (a === 'remove') { if (!confirm(`Stop tracking ${x.name}? Its rules and peak are deleted.`)) return; await api('DELETE', '/api/spreads/' + x.id, {}); sigs = {}; }
+    poll();
+  } catch (err) { toast('warn', 'Not saved', err.message); }
+});
+document.addEventListener('change', async (e) => {
+  const el = e.target;
+  if (el.dataset.leg) { el.checked ? ticked.add(el.dataset.leg) : ticked.delete(el.dataset.leg); renderPositions(); return; }
+  if (el.dataset.a === 'enabled') { try { await api('PUT', '/api/spreads/' + el.dataset.id, { enabled: el.checked }); poll(); } catch (err) { toast('warn', 'Not saved', err.message); } }
+});
+$('mk').addEventListener('click', async () => {
+  try {
+    const s = await api('POST', '/api/spreads', { name: $('spName').value.trim(), legs: [...ticked] });
+    ticked.clear(); $('spName').value = ''; toast('ok', 'Spread tracked', `${s.name}: set its rules from the dashboard.`); location.hash = 'dashboard'; poll();
+  } catch (e) { toast('warn', 'Not created', e.message); }
+});
 
-  function updateCards(s) {
-    for (const sp of s.spreads) {
-      const c = document.getElementById('c-' + sp.id); if (!c) continue;
-      const v = (k) => c.querySelector(`[data-v=${k}]`);
-      const mtm = sp.live?.mtm;
-      v('mtm').textContent = rs(mtm); v('mtm').className = 'mtm ' + cls(mtm);
-      v('peak').textContent = rs(sp.state.peak);
-      v('floor').textContent = sp.levels.trailArmed ? rs(sp.levels.trailFloor) : (sp.settings.trail.enabled ? 'starts at ' + rs(sp.settings.trail.startAt) : 'off');
-      v('lock').textContent = sp.levels.tslLock !== null ? rs(sp.levels.tslLock) : (sp.settings.tsl.enabled ? 'starts at ' + rs(sp.settings.tsl.activateAt) : 'off');
-      v('stop').textContent = sp.levels.stopAt !== null ? rs(sp.levels.stopAt) : 'off';
-      const st = v('status');
-      if (!sp.enabled) { st.textContent = 'Paused'; st.className = 'status off'; }
-      else if (sp.state.triggered) { st.textContent = 'EXIT ALERT: ' + sp.state.triggered.type.replace('_', ' '); st.className = 'status trig'; }
-      else if (sp.levels.trailArmed || sp.levels.tslLock !== null) { st.textContent = 'Trailing'; st.className = 'status armed'; }
-      else { st.textContent = 'Watching'; st.className = 'status'; }
-      c.classList.toggle('trig', Boolean(sp.state.triggered));
-      const missing = sp.live?.missing?.length || 0;
-      v('warn').textContent = missing ? `${missing} leg(s) not found in today's positions: MTM leaves them out.` : (sp.mode && sp.mode !== s.mode ? `Created in ${sp.mode} mode.` : '');
-    }
-  }
+async function saveCfg(body, msgId, okText) {
+  try { await api('POST', '/api/config', body); flash(msgId, okText); sigs = {}; poll(); return true; } catch (e) { flash(msgId, e.message, false); return false; }
+}
+$('saveAngel').addEventListener('click', async () => {
+  if (await saveCfg({ angel: { apiKey: $('apiKey').value, clientCode: $('clientCode').value, pin: $('pin').value, totpSecret: $('totpSecret').value } }, 'angelMsg', 'Saved.'))
+    ['apiKey', 'clientCode', 'pin', 'totpSecret'].forEach((id) => { $(id).value = ''; });
+});
+$('angelLogin').addEventListener('click', async () => { flash('angelMsg', 'Logging in…'); try { await api('POST', '/api/login', {}); flash('angelMsg', 'Logged in to AngelOne.'); } catch (e) { flash('angelMsg', e.message, false); } });
+$('saveTg').addEventListener('click', async () => { if (await saveCfg({ telegram: { token: $('tgToken').value, chatId: $('tgChat').value } }, 'tgMsg', 'Saved.')) { $('tgToken').value = ''; $('tgChat').value = ''; } });
+$('tgTest').addEventListener('click', async () => { try { await api('POST', '/api/telegram/test', {}); flash('tgMsg', 'Sent. Check Telegram.'); } catch (e) { flash('tgMsg', e.message, false); } });
+$('saveTiming').addEventListener('click', () => saveCfg({ pricesEverySec: Number($('pricesEvery').value), positionsEverySec: Number($('positionsEvery').value) }, 'timingMsg', 'Saved.'));
 
-  function alertsList(s) {
-    $('alertList').innerHTML = s.alerts.length ? s.alerts.map((a) => `<li><b>${new Date(a.t).toLocaleString('en-IN', { hour12: false })}</b> · ${esc(a.text)} <span class="note">${a.sent === true ? '✓ Telegram' : a.sent === false ? '✗ Telegram not sent' : ''}</span></li>`).join('') : '<li class="note">No alerts yet.</li>';
-    $('log').textContent = s.log.join('\n');
-  }
+async function changePw(a, b, c, msg) {
+  if ($(b).value !== $(c).value) { flash(msg, 'The new passwords do not match.', false); return false; }
+  try { await api('POST', '/api/auth/password', { current: $(a).value, next: $(b).value }); [a, b, c].forEach((id) => { $(id).value = ''; }); flash(msg, 'Password changed. Other devices were signed out.'); return true; }
+  catch (e) { flash(msg, e.message, false); return false; }
+}
+$('pwSave').addEventListener('click', () => changePw('pw1', 'pw2', 'pw3', 'pwMsg'));
+$('gSave').addEventListener('click', async () => { if (await changePw('g1', 'g2', 'g3', 'gMsg')) { toast('ok', 'Welcome', 'Your password is set.'); poll(); } });
+$('signout').addEventListener('click', async () => { await api('POST', '/api/auth/logout', {}).catch(() => {}); location.replace('/login'); });
 
-  async function refresh() {
-    try {
-      state = await api('GET', '/api/state');
-      fillSettings(state); header(state); positionsTable(state); buildCards(state); updateCards(state); alertsList(state);
-    } catch (e) { $('error').hidden = false; $('error').textContent = 'Cannot reach the Profit Trail program. Is it running? (' + e.message + ')'; }
-  }
+$('nuAdd').addEventListener('click', async () => {
+  try {
+    await api('POST', '/api/users', { username: $('nuName').value, password: $('nuPass').value, role: $('nuRole').value });
+    flash('nuMsg', `Added. Send ${$('nuName').value} the link, username and temporary password.`); $('nuName').value = ''; $('nuPass').value = ''; loadUsers();
+  } catch (e) { flash('nuMsg', e.message, false); }
+});
+$('userBody').addEventListener('click', async (e) => {
+  const act = e.target.dataset.u; if (!act) return;
+  const row = e.target.closest('tr'), id = row.dataset.uid, name = row.dataset.name;
+  try {
+    if (act === 'reset') { const pw = prompt(`New temporary password for ${name} (10+ characters). They choose their own at next sign-in.`); if (!pw) return; await api('PUT', '/api/users/' + id, { resetPassword: pw }); toast('ok', 'Password reset', `Send ${name} the new temporary password.`); }
+    if (act === 'off' || act === 'on') await api('PUT', '/api/users/' + id, { active: act === 'on' });
+    if (act === 'delete') { if (!confirm(`Delete ${name} and all their spreads, alerts and settings?`)) return; await api('DELETE', '/api/users/' + id, {}); }
+    loadUsers();
+  } catch (err) { toast('warn', 'Not saved', err.message); }
+});
 
-  $('posBody').addEventListener('change', (e) => { const k = e.target.dataset.key; if (k) e.target.checked ? ticked.add(k) : ticked.delete(k); });
-  $('makeSpread').addEventListener('click', async () => {
-    try { await api('POST', '/api/spreads', { name: $('spreadName').value, legs: [...ticked] }); ticked.clear(); $('spreadName').value = ''; $('posMsg').textContent = 'Spread created.'; refresh(); }
-    catch (e) { $('posMsg').textContent = e.message; }
-  });
-
-  $('cards').addEventListener('click', async (e) => {
-    const act = e.target.dataset.act; if (!act) return;
-    const card = e.target.closest('.card'); const id = card.dataset.id;
-    try {
-      if (act === 'save') {
-        const settings = {};
-        for (const inp of card.querySelectorAll('[data-f]')) {
-          const [g, f] = inp.dataset.f.split('.');
-          settings[g] ||= {};
-          settings[g][f] = inp.type === 'checkbox' ? inp.checked : Number(inp.value);
-        }
-        await api('PUT', '/api/spreads/' + id, { settings });
-        e.target.textContent = 'Saved'; setTimeout(() => { e.target.textContent = 'Save rules'; }, 1500);
-      } else if (act === 'enabled') await api('PUT', '/api/spreads/' + id, { enabled: e.target.checked });
-      else if (act === 'rearm') await api('POST', `/api/spreads/${id}/rearm`, {});
-      else if (act === 'resetpeak') { if (!window.confirm('Forget the saved peak for this spread?')) return; await api('POST', `/api/spreads/${id}/resetpeak`, {}); }
-      else if (act === 'delete') { if (!window.confirm('Stop watching and delete this spread?')) return; await api('DELETE', '/api/spreads/' + id, {}); cardIds = ''; }
-      refresh();
-    } catch (err) { alert(err.message); }
-  });
-
-  $('saveCfg').addEventListener('click', async () => {
-    try {
-      await api('POST', '/api/config', {
-        mode: document.querySelector('input[name=mode]:checked')?.value,
-        angel: { apiKey: $('apiKey').value, clientCode: $('clientCode').value, pin: $('pin').value, totpSecret: $('totpSecret').value },
-        telegram: { token: $('tgToken').value, chatId: $('tgChat').value },
-        pricesEverySec: Number($('pricesEvery').value), positionsEverySec: Number($('positionsEvery').value),
-      });
-      for (const id of ['apiKey', 'clientCode', 'pin', 'totpSecret', 'tgToken', 'tgChat']) $(id).value = '';
-      cfgFilled = false; cardIds = ''; $('cfgMsg').textContent = 'Saved.'; refresh();
-    } catch (e) { $('cfgMsg').textContent = e.message; }
-  });
-  $('login').addEventListener('click', async () => {
-    $('cfgMsg').textContent = 'Logging in...';
-    try { await api('POST', '/api/login', {}); $('cfgMsg').textContent = 'Logged in to AngelOne.'; } catch (e) { $('cfgMsg').textContent = e.message; }
-  });
-  $('tgTest').addEventListener('click', async () => {
-    try { await api('POST', '/api/telegram/test', {}); $('cfgMsg').textContent = 'Test message sent. Check Telegram.'; } catch (e) { $('cfgMsg').textContent = e.message; }
-  });
-
-  $('signout').addEventListener('click', async () => { await api('POST', '/api/auth/logout', {}).catch(() => {}); location.replace('/login'); });
-
-  async function changePw(cur, nw, rep, msg) {
-    if ($(nw).value !== $(rep).value) { $(msg).textContent = 'The two new passwords do not match.'; return false; }
-    try {
-      await api('POST', '/api/auth/password', { current: $(cur).value, next: $(nw).value });
-      for (const id of [cur, nw, rep]) $(id).value = '';
-      $(msg).textContent = 'Password changed. Other devices were signed out.';
-      return true;
-    } catch (e) { $(msg).textContent = e.message; return false; }
-  }
-  $('pwSave').addEventListener('click', () => changePw('pw1', 'pw2', 'pw3', 'pwMsg'));
-  $('gSave').addEventListener('click', async () => { if (await changePw('g1', 'g2', 'g3', 'gMsg')) refresh(); });
-
-  $('nuAdd').addEventListener('click', async () => {
-    try {
-      await api('POST', '/api/users', { username: $('nuName').value, password: $('nuPass').value, role: $('nuRole').value });
-      $('nuMsg').textContent = `Added. Send ${$('nuName').value} the site link, their username and the temporary password.`;
-      $('nuName').value = ''; $('nuPass').value = ''; loadUsers();
-    } catch (e) { $('nuMsg').textContent = e.message; }
-  });
-  $('userBody').addEventListener('click', async (e) => {
-    const act = e.target.dataset.u; if (!act) return;
-    const row = e.target.closest('tr'), id = row.dataset.uid, name = row.cells[0].textContent;
-    try {
-      if (act === 'reset') {
-        const pw = window.prompt(`New temporary password for ${name} (10+ characters). They will choose their own at next sign-in.`);
-        if (!pw) return;
-        await api('PUT', '/api/users/' + id, { resetPassword: pw });
-      } else if (act === 'off' || act === 'on') await api('PUT', '/api/users/' + id, { active: act === 'on' });
-      else if (act === 'delete') { if (!window.confirm(`Delete ${name} and all their spreads, alerts and settings?`)) return; await api('DELETE', '/api/users/' + id, {}); }
-      loadUsers();
-    } catch (err) { alert(err.message); }
-  });
-
-  refresh();
-  setInterval(refresh, 2000);
+/* ---------------------------------------------------------------- polling */
+let polling = false;
+async function poll() {
+  if (polling) return; polling = true;
+  try { S = await api('GET', '/api/state'); if (page === 'users' && S.me.role !== 'admin') route(); render(); }
+  catch (e) { if (e.message !== 'Signed out') { $('errBanner').hidden = false; $('errBanner').innerHTML = `<div><b>Cannot reach ProfitTrail.</b> Retrying… (${esc(e.message)})</div>`; } }
+  finally { polling = false; }
+}
+window.addEventListener('hashchange', route);
+route(); poll(); setInterval(poll, 2000);
 }
 </script>
 </body>
