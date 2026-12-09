@@ -116,6 +116,10 @@ label.f{display:grid;gap:6px;font-size:13px;color:var(--muted)}
 .strat.hit{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
 .strat.off{opacity:.7}
 .warnline{font-size:12px;color:var(--red);padding:6px 16px 0}
+.spots{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.spot{font-size:12px;color:var(--muted);background:var(--sunken);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.spot b{color:var(--text);font-weight:600}
+.strat .legs{margin-top:6px;line-height:1.6}
 .empty{padding:40px 16px;text-align:center;color:var(--muted)}
 
 .scrim{position:fixed;inset:0;background:rgba(16,24,40,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
@@ -232,7 +236,7 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
         <div class="card">
           <div class="card-h"><h2>Positions</h2><span class="muted small" id="posInfo" style="margin-left:auto"></span></div>
           <div class="tablewrap"><table>
-            <thead><tr><th style="width:36px"></th><th>Instrument</th><th class="r">Qty</th><th class="r">LTP</th><th class="r">P&amp;L</th><th>Spread</th></tr></thead>
+            <thead><tr><th style="width:36px"></th><th>Instrument</th><th class="r">Qty</th><th class="r">Entry price</th><th class="r">LTP</th><th class="r">P&amp;L</th><th>Spread</th></tr></thead>
             <tbody id="posBody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
           </table></div>
           <div class="sel-bar">
@@ -360,6 +364,7 @@ async function api(method, url, data) {
   const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: data ? JSON.stringify(data) : undefined });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) { location.replace('/login'); throw new Error('Signed out'); }
+  if ([502, 503, 504].includes(r.status)) throw new Error('RESTARTING'); // the host's message while the server restarts
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
@@ -426,11 +431,11 @@ function renderDashboard() {
 
   if (changed('strats', sp.map((x) => x.id + x.name + x.legs.length).join())) {
     $('strats').innerHTML = sp.map((x) => `<article class="card strat" id="c-${x.id}">
-      <div class="head"><div style="flex:1"><div class="name">${esc(x.name)}</div><div class="legs">${x.legs.map((l) => esc(l.symbol)).join(' · ')}</div></div><span class="pill" data-v="st"></span></div>
-      <div class="mtmrow"><span class="mtm num" data-v="mtm"></span><span class="small num" data-v="chg"></span></div>
+      <div class="head"><div style="flex:1"><div class="name">${esc(x.name)}</div><div class="spots" data-v="spots"></div><div class="legs" data-v="legs"></div></div><span class="pill" data-v="st"></span></div>
+      <div class="mtmrow"><span class="mtm num" data-v="mtm"></span><span class="pill num" data-v="frompeak" hidden></span><span class="small num" data-v="chg"></span></div>
       <div class="warnline" data-v="warn" hidden></div>
       <div class="chart"><svg data-v="chart"></svg></div>
-      <div class="metrics"><div><div class="l">Peak MTM</div><div class="v num" data-v="peak"></div></div><div><div class="l">Trail exit</div><div class="v num" data-v="floor"></div></div>
+      <div class="metrics"><div><div class="l">Peak MTM</div><div class="v num" data-v="peak"></div><div class="faint small num" data-v="peakAt"></div></div><div><div class="l">Trail exit</div><div class="v num" data-v="floor"></div></div>
         <div><div class="l">Stop loss</div><div class="v num" data-v="stop"></div></div><div><div class="l">Trailing SL lock</div><div class="v num" data-v="lock"></div></div></div>
       <div class="foot">
         <button class="btn" data-a="edit" data-id="${x.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Rules</button>
@@ -448,6 +453,12 @@ function renderDashboard() {
     const h = x.hist || [], back = h.find((p) => p[0] >= Date.now() - 60000);
     v('chg').textContent = back && m != null ? inr(m - back[1], true) + ' · 1 min' : ''; v('chg').className = 'small num ' + (back ? cl(m - back[1]) : '');
     v('peak').textContent = inr(x.state.peak);
+    v('peakAt').textContent = x.state.peakAt ? 'at ' + peakWhen(x.state.peakAt) : '';
+    const fp = x.state.peak > 0 && m != null ? (m - x.state.peak) / x.state.peak * 100 : null;
+    v('frompeak').hidden = fp == null;
+    if (fp != null) { v('frompeak').textContent = (fp >= -0.05 ? 'At peak' : `${fp.toFixed(1).replace('-', '−')}% from peak`); v('frompeak').className = 'pill num ' + (fp >= -0.05 ? 'green' : lv.trailArmed && fp <= -x.settings.trail.dropPct * 0.75 ? 'red' : 'amber'); }
+    v('spots').innerHTML = (x.spots || []).map((sp) => `<span class="spot">${esc(sp.name)} <b class="num">${sp.ltp ? sp.ltp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '–'}</b></span>`).join('');
+    v('legs').innerHTML = x.legs.map((l) => `${esc(l.symbol)}${l.netqty != null ? ` <span class="num ${l.netqty < 0 ? 'neg' : 'pos'}">${l.netqty > 0 ? '+' : ''}${l.netqty}</span>` : ''}${l.entry ? ` <span class="num">@ ${Number(l.entry).toFixed(2)}</span>` : ''}`).join(' &nbsp;·&nbsp; ');
     v('floor').textContent = lv.trailArmed ? inr(lv.trailFloor) : x.settings.trail.enabled ? 'at ' + inr(x.settings.trail.startAt) : 'Off';
     v('stop').textContent = lv.stopAt != null ? inr(lv.stopAt) : 'Off';
     v('lock').textContent = lv.tslLock != null ? inr(lv.tslLock) : x.settings.tsl.enabled ? 'at ' + inr(x.settings.tsl.activateAt) : 'Off';
@@ -486,9 +497,26 @@ function chart(svg, x, lv) {
     <path d="${path}L${X(pts.length - 1)},${Y(lo)}L${L},${Y(lo)}Z" fill="url(#g${x.id})"/>
     <path d="${path}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
     <circle cx="${X(pts.length - 1)}" cy="${Y(pts.at(-1))}" r="3" fill="${col}"/>
+    ${peakMark(x, pts, X, Y, W, L, R)}
     <text x="${L}" y="${H - 3}" font-size="10.5" fill="var(--faint)">${clock(t0).slice(0, 5)}</text><text x="${W - R}" y="${H - 3}" text-anchor="end" font-size="10.5" fill="var(--faint)">${clock(t1).slice(0, 5)}</text>
-    ${ref(x.state.peak, 'var(--muted)', 'Peak', true)}${ref(lv.trailFloor, 'var(--amber)', 'Trail exit', true)}${ref(lv.tslLock, 'var(--blue)', 'TSL lock', true)}${ref(lv.stopAt, 'var(--red)', 'Stop loss', false)}`;
+    ${ref(x.state.peak, 'var(--muted)', 'Peak ' + short(x.state.peak ?? 0), true)}${ref(lv.trailFloor, 'var(--amber)', 'Trail exit', true)}${ref(lv.tslLock, 'var(--blue)', 'TSL lock', true)}${ref(lv.stopAt, 'var(--red)', 'Stop loss', false)}`;
 }
+// The peak marked on the line itself: a dot where it was reached, with its value and time.
+function peakMark(x, pts, X, Y, W, L, R) {
+  if (x.state.peak == null) return '';
+  let i = 0; pts.forEach((p, k) => { if (p >= pts[i]) i = k; });
+  if (Math.abs(pts[i] - x.state.peak) > 1) return ''; // peak was reached before this chart's window; the dashed line still shows it
+  const px = X(i), py = Y(pts[i]), text = `Peak ${inr(x.state.peak)}${x.state.peakAt ? ' · ' + peakWhen(x.state.peakAt).replace(' today', '') : ''}`;
+  const w = text.length * 6.4 + 14, bx = Math.min(Math.max(px - w / 2, L), W - R - w), by = Math.max(py - 30, 0);
+  return `<circle cx="${px}" cy="${py}" r="4.5" fill="var(--surface)" stroke="var(--text)" stroke-width="2"/>
+    <rect x="${bx}" y="${by}" width="${w}" height="20" rx="5" fill="var(--text)"/>
+    <text x="${bx + w / 2}" y="${by + 14}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--surface)">${esc(text)}</text>`;
+}
+const peakWhen = (t) => {
+  const d = new Date(t), today = new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) === d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' });
+  const hm = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' });
+  return today ? `${hm} today` : `${d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'Asia/Kolkata' })}, ${hm}`;
+};
 const niceStep = (r) => { const p = 10 ** Math.floor(Math.log10(r || 1)), n = r / p; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p; };
 const short = (v) => Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1).replace('-', '−') + 'k' : String(Math.round(v)).replace('-', '−');
 
@@ -499,14 +527,16 @@ function renderPositions() {
   $('posInfo').textContent = `${S.mode === 'live' ? 'AngelOne' : 'Demo'} · ${P.length} position${P.length === 1 ? '' : 's'} · refreshed ${clock(S.lastPositionsAt)}`;
   if (changed('pos', P.map((p) => p.key + (owner[p.key] || '') + p.netqty).join() + [...ticked].join())) {
     $('posBody').innerHTML = P.map((p) => `<tr><td><input type="checkbox" data-leg="${esc(p.key)}" ${owner[p.key] ? 'disabled' : ''} ${ticked.has(p.key) ? 'checked' : ''} aria-label="Select ${esc(p.symbol)}"></td>
-      <td><b style="font-weight:500">${esc(p.symbol)}</b> <span class="faint small">${esc(p.exchange)}${p.netqty === 0 ? ' · closed' : ''}</span></td>
-      <td class="r num ${p.netqty < 0 ? 'neg' : p.netqty > 0 ? 'pos' : ''}">${p.netqty}</td><td class="r num" data-ltp="${esc(p.key)}"></td><td class="r num" data-pnl="${esc(p.key)}"></td>
+      <td><b style="font-weight:500">${esc(p.symbol)}</b> <span class="faint small">${esc(p.exchange)}${p.netqty === 0 ? ' · closed' : ''}</span><div class="faint small num" data-spot="${esc(p.key)}"></div></td>
+      <td class="r num ${p.netqty < 0 ? 'neg' : p.netqty > 0 ? 'pos' : ''}">${p.netqty}</td><td class="r num">${p.entry ? Number(p.entry).toFixed(2) : '–'}</td><td class="r num" data-ltp="${esc(p.key)}"></td><td class="r num" data-pnl="${esc(p.key)}"></td>
       <td>${owner[p.key] ? `<span class="pill">${esc(owner[p.key])}</span>` : '<span class="faint small">–</span>'}</td></tr>`).join('')
-      || `<tr><td colspan="6" class="empty">${S.mode === 'live' ? 'No positions in your AngelOne account today.' : 'Loading demo positions…'}</td></tr>`;
+      || `<tr><td colspan="7" class="empty">${S.mode === 'live' ? 'No positions in your AngelOne account today.' : 'Loading demo positions…'}</td></tr>`;
   }
   for (const p of P) {
     const a = document.querySelector(`[data-ltp="${CSS.escape(p.key)}"]`), b = document.querySelector(`[data-pnl="${CSS.escape(p.key)}"]`);
     if (a) a.textContent = Number(p.live).toFixed(2);
+    const sp = document.querySelector(`[data-spot="${CSS.escape(p.key)}"]`);
+    if (sp) sp.textContent = p.spot ? `${p.underlying} spot ${p.spot.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '';
     if (b) { b.textContent = inr(p.mtm); b.className = 'r num ' + cl(p.mtm); }
   }
   const sel = P.filter((p) => ticked.has(p.key)), tot = sel.reduce((t, p) => t + p.mtm, 0);
@@ -652,7 +682,13 @@ let polling = false;
 async function poll() {
   if (polling) return; polling = true;
   try { S = await api('GET', '/api/state'); if (page === 'users' && S.me.role !== 'admin') route(); render(); }
-  catch (e) { if (e.message !== 'Signed out') { $('errBanner').hidden = false; $('errBanner').innerHTML = `<div><b>Cannot reach ProfitTrail.</b> Retrying… (${esc(e.message)})</div>`; } }
+  catch (e) {
+    if (e.message === 'Signed out') return;
+    $('errBanner').hidden = false;
+    $('errBanner').innerHTML = e.message === 'RESTARTING' || e.message === 'Failed to fetch'
+      ? '<div><b>ProfitTrail is restarting</b> (usually an update, about a minute). This page reconnects by itself. Your spreads, rules and peaks are saved.</div>'
+      : `<div><b>Cannot reach ProfitTrail.</b> Retrying… (${esc(e.message)})</div>`;
+  }
   finally { polling = false; }
 }
 window.addEventListener('hashchange', route);

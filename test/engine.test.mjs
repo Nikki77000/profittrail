@@ -102,3 +102,20 @@ test('login: scrypt hash verifies only the right password', async () => {
   assert.equal(verifyPassword('wrong password!', rec), false);
   assert.notEqual(rec.hash, hashPassword('correct horse battery').hash); // different salt each time
 });
+
+test('peak time is recorded when the peak rises, and kept when MTM falls', () => {
+  const sp = spread();
+  sp.state = evaluate(sp, 1000, 1000).state;
+  sp.state = evaluate(sp, 5000, 2000).state;
+  assert.equal(sp.state.peakAt, 2000);
+  sp.state = evaluate(sp, 3000, 3000).state;
+  assert.equal(sp.state.peakAt, 2000);
+});
+
+test('entry price and underlying from an AngelOne position row', async () => {
+  const { normalisePosition } = await import('../lib/angel.js');
+  const short = normalisePosition({ exchange: 'NFO', symboltoken: '1', tradingsymbol: 'RELIANCE29DEC261300CE', netqty: '-500', buyavgprice: '0', sellavgprice: '21.5', pnl: '0', ltp: '20' });
+  assert.equal(short.entry, 21.5); assert.equal(short.underlying, 'RELIANCE');
+  const long = normalisePosition({ exchange: 'NFO', symboltoken: '2', tradingsymbol: 'NIFTY29DEC2624000CE', symbolname: 'NIFTY', netqty: '75', buyavgprice: '182', sellavgprice: '0', pnl: '0', ltp: '190' });
+  assert.equal(long.entry, 182); assert.equal(long.underlying, 'NIFTY');
+});
