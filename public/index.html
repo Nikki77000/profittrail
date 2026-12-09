@@ -457,7 +457,7 @@ function renderDashboard() {
     const fp = x.state.peak > 0 && m != null ? (m - x.state.peak) / x.state.peak * 100 : null;
     v('frompeak').hidden = fp == null;
     if (fp != null) { v('frompeak').textContent = (fp >= -0.05 ? 'At peak' : `${fp.toFixed(1).replace('-', '−')}% from peak`); v('frompeak').className = 'pill num ' + (fp >= -0.05 ? 'green' : lv.trailArmed && fp <= -x.settings.trail.dropPct * 0.75 ? 'red' : 'amber'); }
-    v('spots').innerHTML = (x.spots || []).map((sp) => `<span class="spot">${esc(sp.name)} <b class="num">${sp.ltp ? sp.ltp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '–'}</b></span>`).join('');
+    v('spots').innerHTML = (x.spots || []).map((sp) => `<span class="spot">${esc(sp.name)} ${spotHtml(sp)}</span>`).join('');
     v('legs').innerHTML = x.legs.map((l) => `${esc(l.symbol)}${l.netqty != null ? ` <span class="num ${l.netqty < 0 ? 'neg' : 'pos'}">${l.netqty > 0 ? '+' : ''}${l.netqty}</span>` : ''}${l.entry ? ` <span class="num">@ ${Number(l.entry).toFixed(2)}</span>` : ''}`).join(' &nbsp;·&nbsp; ');
     v('floor').textContent = lv.trailArmed ? inr(lv.trailFloor) : x.settings.trail.enabled ? 'at ' + inr(x.settings.trail.startAt) : 'Off';
     v('stop').textContent = lv.stopAt != null ? inr(lv.stopAt) : 'Off';
@@ -501,6 +501,13 @@ function chart(svg, x, lv) {
     <text x="${L}" y="${H - 3}" font-size="10.5" fill="var(--faint)">${clock(t0).slice(0, 5)}</text><text x="${W - R}" y="${H - 3}" text-anchor="end" font-size="10.5" fill="var(--faint)">${clock(t1).slice(0, 5)}</text>
     ${ref(x.state.peak, 'var(--muted)', 'Peak ' + short(x.state.peak ?? 0), true)}${ref(lv.trailFloor, 'var(--amber)', 'Trail exit', true)}${ref(lv.tslLock, 'var(--blue)', 'TSL lock', true)}${ref(lv.stopAt, 'var(--red)', 'Stop loss', false)}`;
 }
+// Underlying price with today's change in brackets: 23,735.82 (+55.80, +0.24%)
+function spotHtml(s) {
+  if (!s || !s.ltp) return '<b class="num">–</b>';
+  const f = (n) => Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ch = s.change == null ? '' : ` <span class="num ${cl(s.change)}">(${s.change >= 0 ? '+' : '−'}${f(s.change)}, ${s.change >= 0 ? '+' : '−'}${Math.abs(s.pct).toFixed(2)}%)</span>`;
+  return `<b class="num">${f(s.ltp)}</b>${ch}`;
+}
 // The peak marked on the line itself: a dot where it was reached, with its value and time.
 function peakMark(x, pts, X, Y, W, L, R) {
   if (x.state.peak == null) return '';
@@ -536,7 +543,7 @@ function renderPositions() {
     const a = document.querySelector(`[data-ltp="${CSS.escape(p.key)}"]`), b = document.querySelector(`[data-pnl="${CSS.escape(p.key)}"]`);
     if (a) a.textContent = Number(p.live).toFixed(2);
     const sp = document.querySelector(`[data-spot="${CSS.escape(p.key)}"]`);
-    if (sp) sp.textContent = p.spot ? `${p.underlying} spot ${p.spot.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '';
+    if (sp) sp.innerHTML = p.spot ? `${esc(p.underlying)} ${spotHtml(p.spot)}` : '';
     if (b) { b.textContent = inr(p.mtm); b.className = 'r num ' + cl(p.mtm); }
   }
   const sel = P.filter((p) => ticked.has(p.key)), tot = sel.reduce((t, p) => t + p.mtm, 0);

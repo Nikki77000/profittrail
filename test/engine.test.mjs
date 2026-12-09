@@ -119,3 +119,11 @@ test('entry price and underlying from an AngelOne position row', async () => {
   const long = normalisePosition({ exchange: 'NFO', symboltoken: '2', tradingsymbol: 'NIFTY29DEC2624000CE', symbolname: 'NIFTY', netqty: '75', buyavgprice: '182', sellavgprice: '0', pnl: '0', ltp: '190' });
   assert.equal(long.entry, 182); assert.equal(long.underlying, 'NIFTY');
 });
+
+test('underlying: index, stock, and commodity option -> same-month future', async () => {
+  const { underlyingName } = await import('../lib/angel.js');
+  assert.equal(underlyingName({ exchange: 'NFO', tradingsymbol: 'NIFTY29DEC2624000CE', symbolname: 'NIFTY' }), 'NIFTY');
+  assert.equal(underlyingName({ exchange: 'NFO', tradingsymbol: 'RELIANCE29DEC261300PE' }), 'RELIANCE');
+  assert.equal(underlyingName({ exchange: 'MCX', tradingsymbol: 'CRUDEOIL16DEC265500CE', symbolname: 'CRUDEOIL', expirydate: '16DEC2026' }), 'CRUDEOIL DEC26 FUT');
+  assert.equal(underlyingName({ exchange: 'MCX', tradingsymbol: 'GOLDM05JAN27FUT', symbolname: 'GOLDM' }), 'GOLDM');
+});
