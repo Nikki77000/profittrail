@@ -1,56 +1,59 @@
-# Profit Trail (alerts only)
+# ProfitTrail (alerts only, multi-user)
 
-Watches option spreads on AngelOne and sends a Telegram alert when the profit trail, stop loss, trailing stop loss or target is hit. **It never places orders.** Zerodha comes later.
+Watches option spreads (index and stock F&O, options and futures legs) on AngelOne and sends a Telegram alert when the profit trail, stop loss, trailing stop loss or target is hit. **It never places orders.** Zerodha comes later.
 
-## Run it
+Every user has their own login, broker connection, Telegram, spreads, peaks and alerts. One user never sees another's data.
 
-1. Install Node.js 20 or newer from https://nodejs.org (the LTS button).
-2. Open Terminal (Mac) or Command Prompt (Windows) in this folder and run:
+## What it needs
 
-   ```
-   node server.js
-   ```
+- Node.js 20 or newer
+- PostgreSQL (tables are created automatically on start)
+- Environment variables:
 
-3. Open http://localhost:4600 in the browser. Keep the Terminal window open: closing it stops the alerts.
-4. The first time, it asks you to **create your login** (username, and a password of at least 10 characters). After that it always asks you to sign in. Sign-in pauses for 15 minutes after 5 wrong passwords. To reset a forgotten login, delete `data/auth.json` and open the page again.
+| Variable | What it is |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `PT_SECRET_KEY` | Long random string. Encrypts each user's broker and Telegram details. **Never change it** once users have saved details, or those details can no longer be read |
+| `PT_SETUP_CODE` | Secret phrase needed once, to create the first (admin) account |
+| `HOST` | `0.0.0.0` on a server (default `127.0.0.1`, this computer only) |
+| `PT_SECURE_COOKIE` | `1` behind HTTPS |
+| `PT_TRUST_PROXY` | `1` behind Render or Nginx, so sign-in limits use the visitor's real IP |
 
-It starts in **Demo** mode with made-up prices, so you can try spreads and alerts before connecting AngelOne.
+## Deploy on Render
 
-## Connect AngelOne and Telegram
+`render.yaml` creates the web service (Starter, always on) and its own PostgreSQL database, generates `PT_SECRET_KEY`, and asks for `PT_SETUP_CODE`. In Render: **New → Blueprint → this repo/branch → Apply**.
 
-Open **Settings** on the page:
+## Accounts
 
-- **AngelOne:** API key, Client ID, login PIN, and the **TOTP secret** (the long key shown when 2FA was set up, not the 6-digit code). The 6-digit code is made from it automatically every day.
-- **Telegram:** bot token (from @BotFather) and your chat ID. Press **Start** in your bot once, then **Send test Telegram**.
-- Choose **Live (AngelOne)**, press **Save settings**, then **Log in to AngelOne now**.
+- **First visit:** create the admin account with the setup code.
+- **Admin → Users:** add users with a temporary password, reset passwords, switch accounts off or delete them (deleting removes their spreads, alerts and settings). There is always at least one active admin.
+- **New users** must choose their own password at their first sign-in.
+- **Everyone:** Settings → Your account → change password (other devices are signed out).
+- Passwords are stored as salted scrypt hashes; sessions are stored as hashes and last 12 hours; 5 wrong passwords from one address pause sign-in for 15 minutes.
 
-Details are saved only in the `data` folder on this computer and are never shown again on the page. Do not email that folder.
+## Connect AngelOne and Telegram (each user)
+
+Settings:
+- **AngelOne:** API key, Client ID, login PIN, and the **TOTP secret** (the long key from 2FA setup, not the 6-digit code). The daily code is generated automatically.
+- **Telegram:** bot token (from @BotFather) and your chat ID (from @userinfobot). Press Start in your bot once, then **Send test Telegram**.
+- Choose **Live (AngelOne)**, **Save settings**, then **Log in to AngelOne now**.
 
 ## Use it
 
-1. Tick the legs of one spread in **Positions**, name it, press **Create spread**.
-2. Open **Rules for this spread** and set:
-   - **Profit trail:** start trailing at (e.g. 20,000) and the % fall from the peak that alerts (e.g. 20).
-   - **Stop loss:** alert at a loss of (e.g. 10,000).
-   - **Trailing stop loss:** activate at, lock profit at, and how the lock rises with profit.
-   - **Target:** optional, off by default.
-3. The peak MTM is saved and carried across days. After an exit alert the spread goes quiet until you press **Re-arm**. **Reset peak** starts fresh.
+1. Tick the legs of one spread in **Positions**, name it, **Create spread**.
+2. Set its rules: profit trail (start level, % fall from peak), stop loss, trailing stop loss, optional target.
+3. The peak MTM is saved in the database and carried across days. After an exit alert the spread goes quiet until **Re-arm**. **Reset peak** starts fresh.
 
 ## Safety built in
 
-- AngelOne calls are spaced under its API limits (login at most 1 per 1.5 s, positions 1 per 1.2 s, prices 1 per 0.5 s). If AngelOne says "too many requests" the tool waits 5 seconds.
-- Login stops after 2 failed attempts so a wrong PIN or secret cannot lock the account. Fix the details, save, and log in again.
-- In Live mode the rules run only in market hours (09:15 to 15:30 IST, Monday to Friday), so after-hours prices never move the saved peak. Exchange holidays are not included yet.
-- If prices stop updating for 60 seconds during market hours, you get a Telegram warning.
-- The dashboard needs your login every time (sessions last 12 hours). It opens only on this computer unless HOST is set; on a server, put it behind HTTPS and set PT_SECURE_COOKIE=1.
-
-## Check on the first live days
-
-- Compare the MTM shown here with the AngelOne app for the same legs, including on the day after a position is carried forward.
-- Note any alert that came late or did not come.
+- AngelOne calls are spaced under its API limits, per user; a "too many requests" reply pauses that queue for 5 seconds.
+- Broker login stops after 2 failed attempts so a wrong PIN or secret cannot lock the account.
+- Rules run only in market hours (09:15 to 15:30 IST, Monday to Friday) in Live mode. Exchange holidays are not included yet.
+- No fresh prices for 60 seconds during market hours sends a Telegram warning.
 
 ## Tests
 
 ```
-node --test test/engine.test.mjs
+npm test                                                                                   # trailing rules, TOTP, rate limits, passwords
+TEST_DATABASE_URL=postgres://postgres:test@localhost:5433/profittrail_test npm run test:e2e   # full server against a throwaway local PostgreSQL
 ```

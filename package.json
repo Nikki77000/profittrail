@@ -1,12 +1,16 @@
 {
   "name": "profittrail",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Alerts-only MTM profit trail for option spreads (AngelOne first). Never places orders.",
+  "description": "MTM profit trail for option spreads, multi-user (AngelOne first). Alerts only; never places orders.",
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/engine.test.mjs"
+    "test": "node --test test/engine.test.mjs",
+    "test:e2e": "node test/server.e2e.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

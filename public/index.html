@@ -54,8 +54,22 @@
   <span id="market" class="pill">...</span>
   <span id="updated" class="note" style="color:#cfc9bc"></span>
   <span class="note" style="color:#cfc9bc;margin-left:auto">Alerts only. This tool never places orders.</span>
+  <span id="who" class="note" style="color:#fff"></span>
   <button id="signout" class="ghost" style="padding:5px 12px">Sign out</button>
 </header>
+<style>#pwGate{position:fixed;inset:0;z-index:20;background:rgba(28,27,25,.6);display:grid;place-items:center;padding:16px}#pwGate[hidden]{display:none}</style>
+<div id="pwGate" hidden>
+  <section style="max-width:420px;width:100%">
+    <h2>Choose your own password</h2>
+    <p class="note">You signed in with a temporary password from the admin. Set your own to continue (at least 10 characters).</p>
+    <div class="grid" style="grid-template-columns:1fr">
+      <div><label for="g1">Temporary password</label><input id="g1" type="password" autocomplete="current-password"></div>
+      <div><label for="g2">New password</label><input id="g2" type="password" autocomplete="new-password"></div>
+      <div><label for="g3">Repeat new password</label><input id="g3" type="password" autocomplete="new-password"></div>
+    </div>
+    <div class="row"><button id="gSave">Save password</button><span id="gMsg" class="note"></span></div>
+  </section>
+</div>
 <main>
   <div id="error" class="err" hidden></div>
 
@@ -94,6 +108,34 @@
         <button id="tgTest" class="ghost">Send test Telegram</button>
         <span id="cfgMsg" class="note"></span>
       </div>
+      <fieldset><legend>Your account</legend>
+        <div class="grid">
+          <div><label for="pw1">Current password</label><input id="pw1" type="password" autocomplete="current-password"></div>
+          <div><label for="pw2">New password (10+ characters)</label><input id="pw2" type="password" autocomplete="new-password"></div>
+          <div><label for="pw3">Repeat new password</label><input id="pw3" type="password" autocomplete="new-password"></div>
+        </div>
+        <div class="row"><button id="pwSave" class="ghost">Change password</button><span id="pwMsg" class="note"></span></div>
+        <p class="note">Your broker and Telegram details are stored encrypted and only your account can use them.</p>
+      </fieldset>
+    </details>
+  </section>
+
+  <section id="usersBox" hidden>
+    <details>
+      <summary>Users (admin)</summary>
+      <p class="note">Each user has their own login, broker connection, spreads and alerts. New users get a temporary password and must choose their own when they first sign in.</p>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+        <tbody id="userBody"></tbody>
+      </table></div>
+      <fieldset><legend>Add a user</legend>
+        <div class="grid">
+          <div><label for="nuName">Username</label><input id="nuName" type="text" autocomplete="off"></div>
+          <div><label for="nuPass">Temporary password (10+ characters)</label><input id="nuPass" type="text" autocomplete="off"></div>
+          <div><label for="nuRole">Role</label><select id="nuRole" style="width:100%;padding:8px 10px;border:1px solid #d6d0c3;border-radius:6px;font:inherit"><option value="user">User</option><option value="admin">Admin</option></select></div>
+        </div>
+        <div class="row"><button id="nuAdd">Add user</button><span id="nuMsg" class="note"></span></div>
+      </fieldset>
     </details>
   </section>
 
@@ -160,6 +202,25 @@
     $('market').textContent = s.marketOpen ? 'Market open' : 'Market closed';
     $('updated').textContent = 'Prices ' + time(s.lastPriceAt) + ' · positions ' + time(s.lastPositionsAt);
     $('error').hidden = !s.error; $('error').textContent = s.error || '';
+    $('who').textContent = s.me ? `${s.me.username}${s.me.role === 'admin' ? ' (admin)' : ''}` : '';
+    $('pwGate').hidden = !s.me?.mustChange;
+    const admin = s.me?.role === 'admin';
+    if (admin && $('usersBox').hidden) { $('usersBox').hidden = false; loadUsers(); }
+    if (!admin) $('usersBox').hidden = true;
+  }
+
+  async function loadUsers() {
+    try {
+      const { users } = await api('GET', '/api/users');
+      const when = (t) => (t ? new Date(t).toLocaleString('en-IN', { hour12: false }) : 'never');
+      $('userBody').innerHTML = users.map((u) => `<tr data-uid="${u.id}">
+        <td>${esc(u.username)}</td><td>${u.role === 'admin' ? 'Admin' : 'User'}</td>
+        <td>${u.active ? (u.must_change_password ? 'Active · temporary password' : 'Active') : '<span class="neg">Switched off</span>'}</td>
+        <td>${esc(when(u.last_login_at))}</td>
+        <td style="white-space:nowrap"><button class="ghost" data-u="reset">Reset password</button>
+          <button class="ghost" data-u="${u.active ? 'off' : 'on'}">${u.active ? 'Switch off' : 'Switch on'}</button>
+          <button class="warn" data-u="delete">Delete</button></td></tr>`).join('');
+    } catch (e) { $('userBody').innerHTML = `<tr><td colspan="5" class="note">${esc(e.message)}</td></tr>`; }
   }
 
   function positionsTable(s) {
@@ -294,6 +355,39 @@
   });
 
   $('signout').addEventListener('click', async () => { await api('POST', '/api/auth/logout', {}).catch(() => {}); location.replace('/login'); });
+
+  async function changePw(cur, nw, rep, msg) {
+    if ($(nw).value !== $(rep).value) { $(msg).textContent = 'The two new passwords do not match.'; return false; }
+    try {
+      await api('POST', '/api/auth/password', { current: $(cur).value, next: $(nw).value });
+      for (const id of [cur, nw, rep]) $(id).value = '';
+      $(msg).textContent = 'Password changed. Other devices were signed out.';
+      return true;
+    } catch (e) { $(msg).textContent = e.message; return false; }
+  }
+  $('pwSave').addEventListener('click', () => changePw('pw1', 'pw2', 'pw3', 'pwMsg'));
+  $('gSave').addEventListener('click', async () => { if (await changePw('g1', 'g2', 'g3', 'gMsg')) refresh(); });
+
+  $('nuAdd').addEventListener('click', async () => {
+    try {
+      await api('POST', '/api/users', { username: $('nuName').value, password: $('nuPass').value, role: $('nuRole').value });
+      $('nuMsg').textContent = `Added. Send ${$('nuName').value} the site link, their username and the temporary password.`;
+      $('nuName').value = ''; $('nuPass').value = ''; loadUsers();
+    } catch (e) { $('nuMsg').textContent = e.message; }
+  });
+  $('userBody').addEventListener('click', async (e) => {
+    const act = e.target.dataset.u; if (!act) return;
+    const row = e.target.closest('tr'), id = row.dataset.uid, name = row.cells[0].textContent;
+    try {
+      if (act === 'reset') {
+        const pw = window.prompt(`New temporary password for ${name} (10+ characters). They will choose their own at next sign-in.`);
+        if (!pw) return;
+        await api('PUT', '/api/users/' + id, { resetPassword: pw });
+      } else if (act === 'off' || act === 'on') await api('PUT', '/api/users/' + id, { active: act === 'on' });
+      else if (act === 'delete') { if (!window.confirm(`Delete ${name} and all their spreads, alerts and settings?`)) return; await api('DELETE', '/api/users/' + id, {}); }
+      loadUsers();
+    } catch (err) { alert(err.message); }
+  });
 
   refresh();
   setInterval(refresh, 2000);

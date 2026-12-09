@@ -1,26 +1,32 @@
-# Render blueprint: one always-on web service with a small disk for the login, settings, spreads and alerts.
-# In Render: New > Blueprint > pick this repo. Then set PT_SETUP_CODE (any secret phrase) before the first visit.
+# Render blueprint: the ProfitTrail web service + its own PostgreSQL database.
+# In Render: New > Blueprint > pick this repo/branch. Type PT_SETUP_CODE (any secret phrase) when asked.
 services:
   - type: web
     name: profittrail
     runtime: node
     plan: starter          # always on; the free plan sleeps and would miss alerts
     region: singapore
-    buildCommand: "echo no build step"
+    buildCommand: npm ci --omit=dev
     startCommand: node server.js
     healthCheckPath: /healthz
     envVars:
       - key: HOST
         value: 0.0.0.0
-      - key: PT_DATA_DIR
-        value: /var/data
       - key: PT_SECURE_COOKIE
         value: "1"
       - key: PT_TRUST_PROXY
         value: "1"
-      - key: PT_SETUP_CODE
-        sync: false        # entered by hand in Render, never stored in the repo
-    disk:
-      name: profittrail-data
-      mountPath: /var/data
-      sizeGB: 1
+      - key: DATABASE_URL
+        fromDatabase:
+          name: profittrail-db
+          property: connectionString
+      - key: PT_SECRET_KEY   # encrypts every user's broker and Telegram details; never change it once users have saved details
+        generateValue: true
+      - key: PT_SETUP_CODE   # needed once, to create the first (admin) account
+        sync: false
+
+databases:
+  - name: profittrail-db
+    databaseName: profittrail
+    plan: basic-256mb      # paid, backed up daily by Render; the free plan expires after 30 days
+    region: singapore
