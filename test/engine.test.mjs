@@ -4,7 +4,8 @@ import { evaluate, freshState, DEFAULT_SETTINGS, spreadMtm, marketOpen, levels }
 import { totp } from '../lib/totp.js';
 import { Lane, RateLimited } from '../lib/limiter.js';
 
-const spread = (over = {}) => ({ name: 'Test', settings: structuredClone({ ...DEFAULT_SETTINGS, ...over }), state: freshState() });
+// New-peak alerts are off here unless a test turns them on, so the older tests check exactly the exit alerts.
+const spread = (over = {}) => ({ name: 'Test', settings: structuredClone({ ...DEFAULT_SETTINGS, peakAlert: { enabled: false, stepPct: 5 }, ...over }), state: freshState() });
 const run = (sp, values) => {
   const events = [];
   for (const v of values) { const r = evaluate(sp, v); sp.state = r.state; events.push(...r.events); }
@@ -49,7 +50,7 @@ test('stop loss alerts at the loss amount', () => {
 });
 
 test('trailing stop loss: activate 1000, lock 100, +500 lock per +1000 profit', () => {
-  const s = { ...DEFAULT_SETTINGS, trail: { enabled: false, startAt: 0, dropPct: 20 }, tsl: { enabled: true, activateAt: 1000, lockAt: 100, stepProfit: 1000, stepRaise: 500 } };
+  const s = { ...DEFAULT_SETTINGS, peakAlert: { enabled: false, stepPct: 5 }, trail: { enabled: false, startAt: 0, dropPct: 20 }, tsl: { enabled: true, activateAt: 1000, lockAt: 100, stepProfit: 1000, stepRaise: 500 } };
   assert.equal(levels(s, 500).tslLock, null);
   assert.equal(levels(s, 1000).tslLock, 100);
   assert.equal(levels(s, 3500).tslLock, 1100);
@@ -126,4 +127,31 @@ test('underlying: index, stock, and commodity option -> same-month future', asyn
   assert.equal(underlyingName({ exchange: 'NFO', tradingsymbol: 'RELIANCE29DEC261300PE' }), 'RELIANCE');
   assert.equal(underlyingName({ exchange: 'MCX', tradingsymbol: 'CRUDEOIL16DEC265500CE', symbolname: 'CRUDEOIL', expirydate: '16DEC2026' }), 'CRUDEOIL DEC26 FUT');
   assert.equal(underlyingName({ exchange: 'MCX', tradingsymbol: 'GOLDM05JAN27FUT', symbolname: 'GOLDM' }), 'GOLDM');
+});
+
+test('new-peak alert only when the peak is 5% above the last one alerted, from the trail start level', () => {
+  const sp = spread({ trail: { enabled: true, startAt: 1000, dropPct: 50 }, peakAlert: { enabled: true, stepPct: 5 } });
+  const peaks = (vals) => run(sp, vals).filter((e) => e.type === 'NEW_PEAK').length;
+  assert.equal(peaks([500, 900]), 0);         // below the start level
+  assert.equal(peaks([1000]), 1);             // first peak at the start level
+  assert.equal(peaks([1020, 1040]), 0);       // less than 5% higher
+  assert.equal(peaks([1050]), 1);             // 5% above 1000
+  assert.equal(peaks([1060, 1100]), 0);       // needs 1102.5
+  assert.equal(peaks([1103]), 1);
+});
+
+test('MCX is open in the evening, NSE is not', async () => {
+  const { sessionOpen } = await import('../lib/engine.js');
+  const t = Date.parse('2026-12-09T15:10:00Z'); // Wed 20:40 IST
+  assert.equal(sessionOpen('MCX', t), true);
+  assert.equal(sessionOpen('NFO', t), false);
+  assert.equal(sessionOpen('MCX', Date.parse('2026-12-09T03:20:00Z')), false); // 08:50 IST
+});
+
+test('chart downsampling keeps the highest point', async () => {
+  const { downsample } = await import('../lib/engine.js');
+  const pts = Array.from({ length: 2000 }, (_, i) => [i, i === 777 ? 450 : Math.round(Math.sin(i / 50) * 100)]);
+  const out = downsample(pts, 240);
+  assert.ok(out.length <= 260);
+  assert.ok(out.some((p) => p[1] === 450));
 });

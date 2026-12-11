@@ -115,6 +115,12 @@ label.f{display:grid;gap:6px;font-size:13px;color:var(--muted)}
 .strat .foot .gap{margin-left:auto}
 .strat.hit{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
 .strat.off{opacity:.7}
+.group{margin-bottom:24px}
+.ghead{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 10px;text-transform:none}
+.grip{border:0;background:none;color:var(--faint);cursor:grab;padding:2px;margin:-2px 0 0 -6px;border-radius:4px;touch-action:none;flex:none}
+.grip:hover{color:var(--text);background:var(--sunken)}
+.strat.dragging{opacity:.6;outline:2px dashed var(--blue);outline-offset:2px}
+textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;resize:vertical}
 .warnline{font-size:12px;color:var(--red);padding:6px 16px 0}
 .spots{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .spot{font-size:12px;color:var(--muted);background:var(--sunken);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
@@ -189,6 +195,8 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
     <nav class="nav" id="nav">
       <a href="#dashboard" data-p="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
       <a href="#positions" data-p="positions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Positions</a>
+      <a href="#holdings" data-p="holdings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 12h18"/></svg>Holdings</a>
+      <a href="#history" data-p="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</a>
       <a href="#alerts" data-p="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0"/></svg>Alerts<span class="count" id="navCount" hidden></span></a>
       <a href="#settings" data-p="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</a>
       <a href="#users" data-p="users" id="navUsers" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.5a6.5 6.5 0 013.5 5.5"/></svg>Users</a>
@@ -225,11 +233,11 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
       <section class="page" id="p-dashboard">
         <div class="kpis">
           <div class="card kpi"><div class="l">Open MTM</div><div class="v num" id="kMtm">–</div><div class="s" id="kMtmS"></div></div>
-          <div class="card kpi"><div class="l">Spreads watched</div><div class="v num" id="kCount">–</div><div class="s" id="kCountS"></div></div>
+          <div class="card kpi"><div class="l">Tracked</div><div class="v num" id="kCount">–</div><div class="s" id="kCountS"></div></div>
           <div class="card kpi"><div class="l">Exit alerts</div><div class="v num" id="kHit">–</div><div class="s">waiting for action</div></div>
           <div class="card kpi"><div class="l">Alerts today</div><div class="v num" id="kAlerts">–</div><div class="s" id="kAlertsS"></div></div>
         </div>
-        <div class="grid2" id="strats"></div>
+        <div id="strats"></div>
       </section>
 
       <section class="page" id="p-positions">
@@ -244,6 +252,36 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
             <input type="text" id="spName" placeholder="Spread name, e.g. NIFTY iron condor" style="max-width:260px;margin-left:auto">
             <button class="btn primary" id="mk" disabled>Track as spread</button>
           </div>
+        </div>
+      </section>
+
+      <section class="page" id="p-holdings">
+        <div class="card">
+          <div class="card-h"><h2>Stock holdings</h2><span class="muted small" id="holdInfo" style="margin-left:auto"></span></div>
+          <div class="tablewrap"><table>
+            <thead><tr><th style="width:36px"></th><th>Stock</th><th class="r">Qty</th><th class="r">Avg price</th><th class="r">LTP</th><th class="r">P&amp;L</th><th class="r">P&amp;L %</th><th>Tracking</th></tr></thead>
+            <tbody id="holdBody"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+          </table></div>
+          <div class="sel-bar">
+            <span class="muted small" id="holdSel">Tick holdings to trail. Each one is tracked on its own, with its own rules.</span>
+            <button class="btn primary" id="holdTrack" disabled style="margin-left:auto">Track selected</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p-history">
+        <div class="kpis">
+          <div class="card kpi"><div class="l">Closed trades</div><div class="v num" id="hCount">–</div><div class="s" id="hCountS"></div></div>
+          <div class="card kpi"><div class="l">Total booked</div><div class="v num" id="hTotal">–</div><div class="s">sum of exit P&amp;L</div></div>
+          <div class="card kpi"><div class="l">Average % from peak at exit</div><div class="v num" id="hGive">–</div><div class="s">how much of the peak was given back</div></div>
+          <div class="card kpi"><div class="l">Journal written</div><div class="v num" id="hJournal">–</div><div class="s">trades with a journal entry</div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Closed trades</h2><span class="muted small" style="margin-left:auto">Nothing is deleted. Everything here is kept for review.</span></div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Trade</th><th>Tracked from</th><th class="r">Peak</th><th>Closed</th><th class="r">Exit P&amp;L</th><th class="r">From peak</th><th>Exit</th><th>Journal</th><th></th></tr></thead>
+            <tbody id="histBody"></tbody>
+          </table></div>
         </div>
       </section>
 
@@ -377,7 +415,9 @@ function toast(kind, title, text) {
 const flash = (id, text, ok = true) => { $(id).textContent = text; $(id).style.color = ok ? 'var(--green)' : 'var(--red)'; };
 
 /* ---------------------------------------------------------------- routing */
-const PAGES = { dashboard: 'Dashboard', positions: 'Positions', alerts: 'Alerts', settings: 'Settings', users: 'Users' };
+const PAGES = { dashboard: 'Dashboard', positions: 'Positions', holdings: 'Holdings', history: 'History', alerts: 'Alerts', settings: 'Settings', users: 'Users' };
+const KINDS = [['spread', 'Spreads'], ['single', 'Single positions'], ['holding', 'Stock holdings']];
+const KIND1 = { spread: 'Spread', single: 'Single position', holding: 'Holding' };
 let page = 'dashboard', S = null, sigs = {}, seen = Number(localStorage.getItem('pt-seen') || 0), lastAlertT = null;
 const changed = (k, v) => { if (sigs[k] === v) return false; sigs[k] = v; return true; };
 function route() {
@@ -416,6 +456,8 @@ function render() {
   if (page === 'dashboard') renderDashboard();
   if (page === 'positions') renderPositions();
   if (page === 'alerts') renderAlerts();
+  if (page === 'holdings') renderHoldings();
+  if (page === 'history') renderHistory();
   if (page === 'settings') renderSettings();
 }
 
@@ -424,14 +466,14 @@ function renderDashboard() {
   const today = new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' });
   const todays = S.alerts.filter((x) => new Date(x.t).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) === today);
   $('kMtm').textContent = inr(open, true); $('kMtm').className = 'v num ' + cl(open);
-  $('kMtmS').textContent = `${sp.filter((x) => x.enabled).length} active spread${sp.length === 1 ? '' : 's'}`;
+  $('kMtmS').textContent = `${sp.filter((x) => x.enabled).length} being watched`;
   $('kCount').textContent = sp.length; $('kCountS').textContent = `${sp.filter((x) => x.levels.trailArmed || x.levels.tslLock != null).length} trailing`;
   $('kHit').textContent = sp.filter((x) => x.state.triggered).length;
   $('kAlerts').textContent = todays.length; $('kAlertsS').textContent = S.settings.telegram.token ? 'sent to Telegram' : 'Telegram not set up';
 
-  if (changed('strats', sp.map((x) => x.id + x.name + x.legs.length).join())) {
-    $('strats').innerHTML = sp.map((x) => `<article class="card strat" id="c-${x.id}">
-      <div class="head"><div style="flex:1"><div class="name">${esc(x.name)}</div><div class="spots" data-v="spots"></div><div class="legs" data-v="legs"></div></div><span class="pill" data-v="st"></span></div>
+  if (changed('strats', sp.map((x) => x.id + x.name + x.legs.length + x.kind).join())) {
+    const card = (x) => `<article class="card strat" id="c-${x.id}">
+      <div class="head"><button class="grip" data-grip="${x.id}" aria-label="Drag to reorder" title="Drag to reorder"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button><div style="flex:1"><div class="name">${esc(x.name)}</div><div class="spots" data-v="spots"></div><div class="legs" data-v="legs"></div></div><span class="pill" data-v="st"></span></div>
       <div class="mtmrow"><span class="mtm num" data-v="mtm"></span><span class="pill num" data-v="frompeak" hidden></span><span class="small num" data-v="chg"></span></div>
       <div class="warnline" data-v="warn" hidden></div>
       <div class="chart"><svg data-v="chart"></svg></div>
@@ -439,12 +481,17 @@ function renderDashboard() {
         <div><div class="l">Stop loss</div><div class="v num" data-v="stop"></div></div><div><div class="l">Trailing SL lock</div><div class="v num" data-v="lock"></div></div></div>
       <div class="foot">
         <button class="btn" data-a="edit" data-id="${x.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Rules</button>
+        <button class="btn" data-a="journal" data-id="${x.id}">Journal</button>
         <label class="small muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-a="enabled" data-id="${x.id}"> Watching</label>
         <span class="gap"></span>
         <button class="btn" data-a="rearm" data-id="${x.id}" data-v="rearm" title="Watch again after an exit alert. The peak is kept.">Re-arm</button>
         <button class="btn" data-a="resetpeak" data-id="${x.id}" title="Forget the saved peak and start fresh">Reset peak</button>
-        <button class="btn danger" data-a="remove" data-id="${x.id}">Remove</button>
-      </div></article>`).join('') || `<div class="card empty" style="grid-column:1/-1">No spreads yet. Go to <a href="#positions">Positions</a>, select the legs of a spread and track it.</div>`;
+        <button class="btn danger" data-a="close" data-id="${x.id}" title="Move to History. Nothing is deleted.">Close trade</button>
+      </div></article>`;
+    $('strats').innerHTML = KINDS.map(([k, label]) => {
+      const items = sp.filter((x) => (x.kind || 'spread') === k);
+      return items.length ? `<div class="group"><div class="ghead">${label} <span class="faint">${items.length}</span></div><div class="grid2" data-group="${k}">${items.map(card).join('')}</div></div>` : '';
+    }).join('') || `<div class="card empty">Nothing tracked yet. Go to <a href="#positions">Positions</a> to track a spread or a single option/future, or <a href="#holdings">Holdings</a> to trail a stock.</div>`;
   }
   for (const x of sp) {
     const c = $('c-' + x.id); if (!c) continue;
@@ -465,6 +512,7 @@ function renderDashboard() {
     const st = v('st');
     if (!x.enabled) { st.textContent = 'Paused'; st.className = 'pill'; }
     else if (x.state.triggered) { st.textContent = (TYPE[x.state.triggered.type] || 'Exit') + ' hit'; st.className = 'pill red'; }
+    else if (x.open === false) { st.textContent = 'Market closed'; st.className = 'pill'; }
     else if (lv.trailArmed || lv.tslLock != null) { st.textContent = 'Trailing'; st.className = 'pill green'; }
     else { st.textContent = 'Watching'; st.className = 'pill blue'; }
     c.classList.toggle('hit', !!x.state.triggered && x.enabled); c.classList.toggle('off', !x.enabled);
@@ -549,6 +597,7 @@ function renderPositions() {
   const sel = P.filter((p) => ticked.has(p.key)), tot = sel.reduce((t, p) => t + p.mtm, 0);
   $('selInfo').innerHTML = sel.length ? `<b>${sel.length} leg${sel.length > 1 ? 's' : ''} selected</b> · combined P&amp;L <span class="num ${cl(tot)}">${inr(tot)}</span>` : 'Select the legs that make up one spread.';
   $('mk').disabled = !sel.length;
+  $('mk').textContent = sel.length === 1 ? 'Track as single position' : 'Track as spread';
 }
 
 function renderAlerts() {
@@ -586,25 +635,123 @@ async function loadUsers() {
   } catch (e) { $('userBody').innerHTML = `<tr><td colspan="5" class="empty">${esc(e.message)}</td></tr>`; }
 }
 
+/* ---------------------------------------------------------------- holdings */
+const holdTicked = new Set();
+function renderHoldings() {
+  const H = S.holdings || [], tracked = {};
+  for (const x of S.spreads) for (const l of x.legs) tracked[l.key] = x.name;
+  $('holdInfo').textContent = `${S.mode === 'live' ? 'AngelOne' : 'Demo'} · ${H.length} holding${H.length === 1 ? '' : 's'} · refreshed every minute`;
+  if (changed('hold', H.map((h) => h.key + (tracked[h.key] || '') + h.netqty).join() + [...holdTicked].join())) {
+    $('holdBody').innerHTML = H.map((h) => `<tr><td><input type="checkbox" data-hold="${esc(h.key)}" ${tracked[h.key] ? 'disabled' : ''} ${holdTicked.has(h.key) ? 'checked' : ''} aria-label="Select ${esc(h.symbol)}"></td>
+      <td><b style="font-weight:500">${esc(h.underlying)}</b> <span class="faint small">${esc(h.exchange)}</span></td>
+      <td class="r num">${h.netqty}</td><td class="r num">${h.entry ? Number(h.entry).toFixed(2) : '–'}</td>
+      <td class="r num" data-hltp="${esc(h.key)}"></td><td class="r num" data-hpnl="${esc(h.key)}"></td><td class="r num" data-hpct="${esc(h.key)}"></td>
+      <td>${tracked[h.key] ? '<span class="pill green">Tracking</span>' : '<span class="faint small">–</span>'}</td></tr>`).join('')
+      || `<tr><td colspan="8" class="empty">${S.mode === 'live' ? 'No stock holdings in your AngelOne account.' : 'Loading demo holdings…'}</td></tr>`;
+  }
+  for (const h of H) {
+    const set = (a, t, c) => { const el = document.querySelector(`[data-${a}="${CSS.escape(h.key)}"]`); if (el) { el.textContent = t; if (c != null) el.className = 'r num ' + c; } };
+    const pct = h.entry ? (h.live / h.entry - 1) * 100 : null;
+    set('hltp', Number(h.live).toFixed(2)); set('hpnl', inr(h.mtm), cl(h.mtm)); set('hpct', pct == null ? '–' : `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}%`, cl(pct));
+  }
+  $('holdTrack').disabled = !holdTicked.size;
+  $('holdSel').textContent = holdTicked.size ? `${holdTicked.size} selected. Each is tracked on its own, with its own rules.` : 'Tick holdings to trail. Each one is tracked on its own, with its own rules.';
+}
+$('holdTrack').addEventListener('click', async () => {
+  try {
+    const r = await api('POST', '/api/spreads', { legs: [...holdTicked] });
+    holdTicked.clear(); toast('ok', 'Holdings tracked', `${r.items.length} holding${r.items.length > 1 ? 's' : ''} added. Set their rules from the dashboard.`); location.hash = 'dashboard'; poll();
+  } catch (e) { toast('warn', 'Not tracked', e.message); }
+});
+
+/* ---------------------------------------------------------------- history */
+function renderHistory() {
+  const C = S.closed || [];
+  if (!changed('hist', JSON.stringify(C))) return;
+  const total = C.reduce((t, c) => t + (c.exitMtm || 0), 0), gives = C.filter((c) => c.fromPeakPct != null);
+  const written = C.filter((c) => c.journal && (c.journal.why || c.journal.notes || c.journal.mistakes || c.journal.setup)).length;
+  $('hCount').textContent = C.length; $('hCountS').textContent = `${C.filter((c) => c.exitMtm > 0).length} in profit · ${C.filter((c) => c.exitMtm < 0).length} in loss`;
+  $('hTotal').textContent = inr(total, true); $('hTotal').className = 'v num ' + cl(total);
+  $('hGive').textContent = gives.length ? (gives.reduce((t, c) => t + c.fromPeakPct, 0) / gives.length).toFixed(1).replace('-', '−') + '%' : '–';
+  $('hJournal').textContent = `${written} / ${C.length}`;
+  const yn = (v, label) => v === true ? `<span class="pill green">${label} ✓</span>` : v === false ? `<span class="pill red">${label} ✗</span>` : '';
+  $('histBody').innerHTML = C.map((c) => `<tr>
+    <td><b style="font-weight:500">${esc(c.name)}</b><div class="faint small">${KIND1[c.kind] || 'Spread'} · ${c.legs.map((l) => esc(l.symbol)).join(', ')}</div></td>
+    <td class="small">${stamp(c.createdAt)}</td>
+    <td class="r num">${inr(c.peak)}<div class="faint small">${c.peakAt ? stamp(c.peakAt) : ''}</div></td>
+    <td class="small">${stamp(c.closedAt)}</td>
+    <td class="r num ${cl(c.exitMtm)}"><b style="font-weight:600">${inr(c.exitMtm)}</b></td>
+    <td class="r num">${c.fromPeakPct == null ? '–' : c.fromPeakPct.toFixed(1).replace('-', '−') + '%'}</td>
+    <td class="small">${c.trigger ? esc(TYPE[c.trigger.type] || c.trigger.type) : 'Closed by you'}</td>
+    <td class="small">${c.journal?.setup ? esc(c.journal.setup) + ' ' : ''}${yn(c.journal?.risk, 'Risk')} ${yn(c.journal?.process, 'Process')}</td>
+    <td class="r"><button class="btn" data-a="journal" data-id="${c.id}">Journal</button></td></tr>`).join('')
+    || '<tr><td colspan="9" class="empty">No closed trades yet. When you close a trade on the dashboard, it comes here with its peak, exit P&amp;L, dates and journal.</td></tr>';
+}
+
+/* ---------------------------------------------------------------- drag to reorder (mouse and touch) */
+let drag = null;
+document.addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('[data-grip]'); if (!g) return;
+  e.preventDefault();
+  drag = { card: g.closest('.strat'), grid: g.closest('[data-group]') };
+  drag.card.classList.add('dragging');
+});
+document.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.strat');
+  if (!el || el === drag.card || el.parentElement !== drag.grid) return;
+  const cards = [...drag.grid.children], from = cards.indexOf(drag.card), to = cards.indexOf(el);
+  drag.grid.insertBefore(drag.card, from < to ? el.nextSibling : el);
+});
+document.addEventListener('pointerup', async () => {
+  if (!drag) return;
+  drag.card.classList.remove('dragging'); drag = null;
+  const ids = [...document.querySelectorAll('#strats .strat')].map((c) => c.id.slice(2));
+  try { await api('PUT', '/api/spreads/order', { ids }); poll(); } catch (err) { toast('warn', 'Order not saved', err.message); sigs = {}; }
+});
+
 /* ---------------------------------------------------------------- rules drawer */
-let editing = null;
+let editing = null, dMode = 'rules';
+const SETUPS = ['Iron condor', 'Short strangle', 'Short straddle', 'Bull put spread', 'Bear call spread', 'Bull call spread', 'Bear put spread', 'Calendar', 'Ratio spread', 'Naked option', 'Futures', 'Stock (delivery)', 'Other'];
+function openJournal(x) {
+  editing = x; dMode = 'journal'; const j = x.journal || {};
+  const yn = (k, v) => `<select data-j="${k}"><option value="" ${v == null ? 'selected' : ''}>Not answered</option><option value="yes" ${v === true ? 'selected' : ''}>Yes</option><option value="no" ${v === false ? 'selected' : ''}>No</option></select>`;
+  $('dTitle').textContent = x.name; $('dSub').textContent = `Journal · ${KIND1[x.kind] || 'Spread'}${x.closedAt ? ' · closed ' + stamp(x.closedAt) : ''}`; $('dMsg').textContent = '';
+  $('dBody').innerHTML = `
+    <label class="f">Why was this trade taken?<textarea rows="3" data-j="why">${esc(j.why)}</textarea></label>
+    <label class="f">Strategy / setup<select data-j="setup"><option value="">Choose</option>${SETUPS.map((s) => `<option ${s === j.setup ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+    <div class="fields"><label class="f">Risk rules followed?${yn('risk', j.risk)}</label><label class="f">Process followed?${yn('process', j.process)}</label></div>
+    <label class="f">Mistakes and lessons<textarea rows="3" data-j="mistakes">${esc(j.mistakes)}</textarea></label>
+    <label class="f">Notes<textarea rows="4" data-j="notes">${esc(j.notes)}</textarea></label>
+    <div class="muted small">Saved with the trade. It stays with it in History after you close the trade.</div>`;
+  $('dSave').textContent = 'Save journal';
+  $('drawer').classList.add('on'); $('scrim').classList.add('on'); $('drawer').setAttribute('aria-hidden', 'false');
+}
 function openRules(x) {
-  editing = x; const r = x.settings;
-  $('dTitle').textContent = x.name; $('dSub').textContent = `${x.legs.length} legs · rules for this spread`; $('dMsg').textContent = '';
+  editing = x; dMode = 'rules'; const r = x.settings; $('dSave').textContent = 'Save rules';
+  $('dTitle').textContent = x.name; $('dSub').textContent = `${KIND1[x.kind] || 'Spread'} · ${x.legs.length} leg${x.legs.length > 1 ? 's' : ''} · its own rules`; $('dMsg').textContent = '';
   const num = (p, v, lab) => `<label class="f">${lab}<input type="number" data-d="${p}" value="${v}"></label>`;
   const rule = (k, title, sub, body) => `<div class="rule ${r[k].enabled ? '' : 'off'}"><div class="rh"><div>${title}<small>${sub}</small></div><label class="switch"><input type="checkbox" data-d="${k}.enabled" ${r[k].enabled ? 'checked' : ''} aria-label="${title}"><span></span></label></div><div class="rb">${body}</div></div>`;
-  $('dBody').innerHTML = `<label class="f">Spread name<input type="text" id="dName" value="${esc(x.name)}"></label>`
+  $('dBody').innerHTML = `<label class="f">Name<input type="text" id="dName" value="${esc(x.name)}"></label>`
     + rule('trail', 'Profit trail', 'Alert when MTM falls a set % from its highest point. The peak carries across days.', num('trail.startAt', r.trail.startAt, 'Start trailing at (₹)') + num('trail.dropPct', r.trail.dropPct, 'Fall from peak (%)'))
     + rule('stopLoss', 'Stop loss', 'Alert if the spread loses this much.', num('stopLoss.amount', r.stopLoss.amount, 'Maximum loss (₹)'))
     + rule('tsl', 'Trailing stop loss', 'Locks a profit and raises it as profit grows.', num('tsl.activateAt', r.tsl.activateAt, 'Activate at (₹)') + num('tsl.lockAt', r.tsl.lockAt, 'Lock profit at (₹)') + num('tsl.stepProfit', r.tsl.stepProfit, 'For every rise of (₹)') + num('tsl.stepRaise', r.tsl.stepRaise, 'Raise lock by (₹)'))
     + rule('target', 'Profit target', 'Optional. Off lets profits run.', num('target.amount', r.target.amount, 'Alert at MTM of (₹)'))
-    + '<div class="muted small">After an exit alert the spread goes quiet until you press Re-arm. Automatic exit orders come in a later version.</div>';
+    + rule('peakAlert', 'New peak alert', 'Alert on a new peak, but only when it is this much above the last peak alerted (starts at the trail level).', num('peakAlert.stepPct', r.peakAlert?.stepPct ?? 5, 'At least (% above last peak alert)') + '<div></div>')
+    + '<div class="muted small">After an exit alert it goes quiet until you press Re-arm. Automatic exit orders come in a later version.</div>';
   $('drawer').classList.add('on'); $('scrim').classList.add('on'); $('drawer').setAttribute('aria-hidden', 'false');
 }
 function closeRules() { $('drawer').classList.remove('on'); $('scrim').classList.remove('on'); $('drawer').setAttribute('aria-hidden', 'true'); editing = null; }
 $('dBody').addEventListener('change', (e) => { const el = e.target; if (el.type === 'checkbox' && el.dataset.d) el.closest('.rule').classList.toggle('off', !el.checked); });
 $('dSave').addEventListener('click', async () => {
   if (!editing) return;
+  if (dMode === 'journal') {
+    const journal = {};
+    for (const el of $('dBody').querySelectorAll('[data-j]')) journal[el.dataset.j] = ['risk', 'process'].includes(el.dataset.j) ? (el.value === 'yes' ? true : el.value === 'no' ? false : null) : el.value;
+    try { await api('PUT', '/api/spreads/' + editing.id, { journal }); toast('ok', 'Journal saved', editing.name); closeRules(); sigs = {}; poll(); }
+    catch (e) { flash('dMsg', e.message, false); }
+    return;
+  }
   const settings = {};
   for (const el of $('dBody').querySelectorAll('[data-d]')) { const [g, f] = el.dataset.d.split('.'); (settings[g] ||= {})[f] = el.type === 'checkbox' ? el.checked : Number(el.value); }
   try { await api('PUT', '/api/spreads/' + editing.id, { name: $('dName').value, settings }); toast('ok', 'Saved', `Rules updated for ${$('dName').value}.`); closeRules(); sigs = {}; poll(); }
@@ -625,24 +772,30 @@ document.addEventListener('click', async (e) => {
     catch (err) { toast('warn', 'Could not change mode', err.message); }
   }
   const a = b.dataset.a; if (!a || a === 'enabled') return;
-  const x = S.spreads.find((y) => y.id === b.dataset.id); if (!x) return;
+  const x = S.spreads.find((y) => y.id === b.dataset.id) || S.closed.find((y) => y.id === b.dataset.id); if (!x) return;
   try {
     if (a === 'edit') openRules(x);
+    if (a === 'journal') openJournal(x);
     if (a === 'rearm') { await api('POST', `/api/spreads/${x.id}/rearm`, {}); toast('ok', 'Re-armed', `${x.name} is being watched again.`); }
     if (a === 'resetpeak') { if (!confirm(`Forget the saved peak for ${x.name}?`)) return; await api('POST', `/api/spreads/${x.id}/resetpeak`, {}); }
-    if (a === 'remove') { if (!confirm(`Stop tracking ${x.name}? Its rules and peak are deleted.`)) return; await api('DELETE', '/api/spreads/' + x.id, {}); sigs = {}; }
+    if (a === 'close') {
+      if (!confirm(`Close ${x.name}?\n\nIt moves to History with its peak, exit P&L ${inr(x.live?.mtm)}, dates, rules and journal. Nothing is deleted.`)) return;
+      await api('POST', `/api/spreads/${x.id}/close`, {}); sigs = {};
+      toast('ok', 'Moved to History', `${x.name}: you can add its journal entry there.`);
+    }
     poll();
   } catch (err) { toast('warn', 'Not saved', err.message); }
 });
 document.addEventListener('change', async (e) => {
   const el = e.target;
   if (el.dataset.leg) { el.checked ? ticked.add(el.dataset.leg) : ticked.delete(el.dataset.leg); renderPositions(); return; }
+  if (el.dataset.hold) { el.checked ? holdTicked.add(el.dataset.hold) : holdTicked.delete(el.dataset.hold); renderHoldings(); return; }
   if (el.dataset.a === 'enabled') { try { await api('PUT', '/api/spreads/' + el.dataset.id, { enabled: el.checked }); poll(); } catch (err) { toast('warn', 'Not saved', err.message); } }
 });
 $('mk').addEventListener('click', async () => {
   try {
-    const s = await api('POST', '/api/spreads', { name: $('spName').value.trim(), legs: [...ticked] });
-    ticked.clear(); $('spName').value = ''; toast('ok', 'Spread tracked', `${s.name}: set its rules from the dashboard.`); location.hash = 'dashboard'; poll();
+    const s = await api('POST', '/api/spreads', { name: $('spName').value.trim(), legs: [...ticked].filter((k) => !k.startsWith('HOLD:')) });
+    ticked.clear(); $('spName').value = ''; toast('ok', `${KIND1[s.kind]} tracked`, `${s.name}: set its rules from the dashboard.`); location.hash = 'dashboard'; poll();
   } catch (e) { toast('warn', 'Not created', e.message); }
 });
 

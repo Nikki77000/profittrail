@@ -88,11 +88,17 @@ const server = createServer(async (req, res) => {
       return send(ok ? 200 : 400, ok ? { ok } : { error: 'Telegram did not accept it. Check the bot token and chat ID, and that you pressed Start in the bot.' });
     }
     if (req.method === 'POST' && path === '/api/spreads') {
-      try { return send(201, await rt.createSpread(await body(req))); } catch (e) { return send(400, { error: e.message }); }
+      try { const items = await rt.createItems(await body(req)); return send(201, { items, ...items[0] }); } catch (e) { return send(400, { error: e.message }); }
     }
-    const m = path.match(/^\/api\/spreads\/([0-9a-f-]{36})(?:\/(rearm|resetpeak))?$/);
+    if (req.method === 'PUT' && path === '/api/spreads/order') {
+      const b = await body(req);
+      await rt.reorder(Array.isArray(b.ids) ? b.ids.filter((x) => typeof x === 'string').slice(0, 500) : []);
+      return send(200, { ok: true });
+    }
+    const m = path.match(/^\/api\/spreads\/([0-9a-f-]{36})(?:\/(rearm|resetpeak|close))?$/);
     if (m) {
-      const action = req.method === 'DELETE' && !m[2] ? 'delete' : req.method === 'PUT' && !m[2] ? 'update' : req.method === 'POST' && m[2] ? m[2] : null;
+      // Nothing is deleted: "close" moves an item to History with its peak, exit P&L, dates, rules and journal.
+      const action = req.method === 'PUT' && !m[2] ? 'update' : req.method === 'POST' && m[2] ? m[2] : null;
       if (!action) return send(405, { error: 'Not allowed' });
       const ok = await rt.changeSpread(m[1], action, action === 'update' ? await body(req) : {});
       return ok ? send(200, { ok: true }) : send(404, { error: 'Not found' });

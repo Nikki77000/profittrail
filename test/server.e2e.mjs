@@ -55,6 +55,28 @@ try {
   check('admin cannot change the user\'s spread', (await admin('POST', `/api/spreads/${made.data.id}/rearm`, {})).status === 404);
   check('spread stored in the database', (await db.query('SELECT count(*)::int AS n FROM pt_spreads')).rows[0].n === 1);
 
+  // single leg, holdings, order, close -> History (nothing deleted), journal on a closed trade
+  const single = await user('POST', '/api/spreads', { legs: [pos[0].key] });
+  check('one leg is tracked as a single position', single.status === 201 && single.data.kind === 'single');
+  const st2 = (await user('GET', '/api/state')).data;
+  check('holdings are listed', st2.holdings.length === 2, `${st2.holdings.length} holdings`);
+  const hold = await user('POST', '/api/spreads', { legs: st2.holdings.map((h) => h.key) });
+  check('each ticked holding is tracked on its own', hold.status === 201 && hold.data.items.length === 2 && hold.data.items.every((i) => i.kind === 'holding'));
+  check('holdings and F&O cannot be mixed', (await user('POST', '/api/spreads', { legs: [pos[1].key, st2.holdings[0].key] })).status === 400);
+  const ids = (await user('GET', '/api/state')).data.spreads.map((s) => s.id).reverse();
+  await user('PUT', '/api/spreads/order', { ids });
+  check('cards can be reordered', JSON.stringify((await user('GET', '/api/state')).data.spreads.map((s) => s.id)) === JSON.stringify(ids));
+  await user('PUT', `/api/spreads/${made.data.id}`, { journal: { why: 'Range view', setup: 'Iron condor', risk: true, process: false } });
+  await new Promise((r) => setTimeout(r, 2500)); // let the engine tick once
+  check('closing a trade moves it to History', (await user('POST', `/api/spreads/${made.data.id}/close`, {})).status === 200);
+  const st3 = (await user('GET', '/api/state')).data;
+  const hist = st3.closed.find((c) => c.id === made.data.id);
+  check('History keeps peak, peak time, exit P&L, dates and journal', hist && hist.peakAt && hist.createdAt && hist.closedAt && 'exitMtm' in hist && hist.journal.why === 'Range view' && !st3.spreads.some((s) => s.id === made.data.id));
+  check('journal can still be written after closing', (await user('PUT', `/api/spreads/${made.data.id}`, { journal: { notes: 'Exited late' } })).status === 200
+    && (await user('GET', '/api/state')).data.closed.find((c) => c.id === made.data.id).journal.notes === 'Exited late');
+  check('closed trade is kept in the database', (await db.query('SELECT count(*)::int AS n FROM pt_spreads WHERE closed_at IS NOT NULL')).rows[0].n === 1);
+  check('there is no delete', (await user('DELETE', `/api/spreads/${made.data.id}`, {})).status === 405);
+
   // admin controls
   const users = (await admin('GET', '/api/users')).data.users;
   const c1 = users.find((u) => u.username === 'client1');
