@@ -435,7 +435,8 @@ function render() {
   // header + chrome
   const live = s.mode === 'live';
   $('modeBadge').textContent = live ? 'Live' : 'Demo'; $('modeBadge').className = 'badge ' + (live ? 'live' : 'demo');
-  $('mktLbl').textContent = s.marketOpen ? 'Market open' : 'Market closed'; $('mktDot').className = 'dot' + (s.marketOpen ? '' : ' off');
+  const mk = s.marketOpen ? (s.mcxOpen ? 'NSE + MCX open' : 'NSE open') : s.mcxOpen ? 'MCX open' : 'Markets closed';
+  $('mktLbl').textContent = mk; $('mktDot').className = 'dot' + (s.marketOpen || s.mcxOpen ? '' : ' off');
   $('updated').textContent = s.lastPriceAt ? '· ' + clock(s.lastPriceAt) : '';
   $('errBanner').hidden = !s.error; $('errBanner').innerHTML = s.error ? `<div><b>Problem:</b> ${esc(s.error)}</div>` : '';
   $('demoBanner').hidden = live || page === 'settings';

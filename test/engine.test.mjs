@@ -155,3 +155,22 @@ test('chart downsampling keeps the highest point', async () => {
   assert.ok(out.length <= 260);
   assert.ok(out.some((p) => p[1] === 450));
 });
+
+test('broker glitches: no alert for a short blip, one alert after a minute, one when it recovers; login problems alert at once', async () => {
+  const { UserRuntime } = await import('../lib/runtime.js');
+  const rt = new UserRuntime(1, 't'); rt.cfg.mode = 'live';
+  const sent = []; rt.addAlert = async (type, _s, text) => { sent.push(type + ':' + text.slice(0, 30)); };
+  await rt.problem('AngelOne positions: internal server error AB1007');
+  await rt.problem('AngelOne quote: Unable to fetch market data AB4030');
+  assert.equal(sent.length, 0);                       // short blip: quiet
+  rt.status.outageSince = Date.now() - 61000;
+  await rt.problem('fetch failed'); await rt.problem('fetch failed');
+  assert.equal(sent.length, 1);                       // one alert after a minute
+  await rt.recovered();
+  assert.equal(sent.length, 2); assert.ok(sent[1].startsWith('RECOVERED'));
+  await rt.recovered(); assert.equal(sent.length, 2); // no repeat
+  await rt.problem('Login stopped after 2 failed attempts. Check the PIN and TOTP secret');
+  assert.equal(sent.length, 3);                       // needs the user: straight away, once
+  await rt.problem('Login stopped after 2 failed attempts. Check the PIN and TOTP secret');
+  assert.equal(sent.length, 3);
+});
