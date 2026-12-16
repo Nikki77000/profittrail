@@ -2,6 +2,7 @@
 //   TEST_DATABASE_URL=postgres://postgres:test@localhost:5433/profittrail_test node test/server.e2e.mjs
 import { spawn } from 'node:child_process';
 import pg from 'pg';
+import { totp } from '../lib/totp.js';
 
 const DB = process.env.TEST_DATABASE_URL;
 if (!DB || /render\.com/.test(DB)) { console.error('Set TEST_DATABASE_URL to a local throwaway database.'); process.exit(2); }
@@ -34,6 +35,19 @@ try {
   check('second setup refused', (await other('POST', '/api/auth/setup', { username: 'x', password: 'xxxxxxxxxxxx', code: 'open-sesame-1' })).status === 400);
   const st = await admin('GET', '/api/state');
   check('admin sees their state', st.status === 200 && st.data.me.role === 'admin' && st.data.mode === 'demo');
+
+  // Google Authenticator: required for admins before anything else works
+  check('admin must set up Google Authenticator first', st.data.me.needs2fa === true && (await admin('GET', '/api/users')).status === 403);
+  const s2 = await admin('POST', '/api/2fa/start', {});
+  const secret = String(s2.data.secret || '').replace(/\s/g, '');
+  check('QR code and key are given', String(s2.data.svg).startsWith('<svg') && secret.length === 32);
+  check('a wrong code does not turn it on', (await admin('POST', '/api/2fa/confirm', { code: '000000' })).status === 400);
+  const conf = await admin('POST', '/api/2fa/confirm', { code: totp(secret) });
+  check('the right code turns it on, with 8 backup codes', conf.status === 200 && conf.data.backup.length === 8);
+  const backup = conf.data.backup || [];
+  const stored = (await db.query("SELECT totp_secret, totp_backup FROM pt_users WHERE username = 'kaka'")).rows[0];
+  check('secret is encrypted and backup codes are hashed in the database', !stored.totp_secret.includes(secret) && !JSON.stringify(stored.totp_backup).includes(backup[0].replace('-', '')));
+  check('admin is unlocked', (await admin('GET', '/api/state')).data.me.needs2fa === false && (await admin('GET', '/api/users')).status === 200);
 
   check('admin adds a user', (await admin('POST', '/api/users', { username: 'client1', password: 'temporary-pass', role: 'user' })).status === 201);
   check('duplicate username refused', (await admin('POST', '/api/users', { username: 'Client1', password: 'temporary-pass' })).status === 400);
@@ -90,7 +104,18 @@ try {
   check('logout works', (await admin('POST', '/api/auth/logout', {})).status === 200 && (await admin('GET', '/api/state')).status === 401);
   for (let i = 0; i < 5; i++) await other('POST', '/api/auth/login', { username: 'kaka', password: 'wrong-password' });
   check('5 wrong passwords lock that address', (await other('POST', '/api/auth/login', { username: 'kaka', password: 'kaka-password-1' })).status === 400);
-  check('another address can still sign in', (await admin('POST', '/api/auth/login', { username: 'kaka', password: 'kaka-password-1' })).status === 200);
+  const step1 = await admin('POST', '/api/auth/login', { username: 'kaka', password: 'kaka-password-1' });
+  check('another address can still sign in, and is asked for the code', step1.status === 200 && step1.data.needCode === true && (await admin('GET', '/api/state')).status === 401);
+  check('a wrong code is refused', (await admin('POST', '/api/auth/code', { pending: step1.data.pending, code: '123456' })).status === 400);
+  check('the code already used at setup cannot be used again', (await admin('POST', '/api/auth/code', { pending: step1.data.pending, code: totp(secret) })).status === 400);
+  check('a backup code signs in', (await admin('POST', '/api/auth/code', { pending: step1.data.pending, code: backup[0] })).status === 200 && (await admin('GET', '/api/state')).status === 200);
+  check('7 backup codes left', (await admin('GET', '/api/state')).data.backupLeft === 7);
+  await admin('POST', '/api/auth/logout', {});
+  const step1b = await admin('POST', '/api/auth/login', { username: 'kaka', password: 'kaka-password-1' });
+  check('the same backup code cannot be used twice', (await admin('POST', '/api/auth/code', { pending: step1b.data.pending, code: backup[0] })).status === 400);
+  check('a made-up pending token is refused', (await admin('POST', '/api/auth/code', { pending: 'nope', code: backup[1] })).status === 400);
+  check('admins cannot switch it off', (await admin('POST', '/api/auth/code', { pending: step1b.data.pending, code: backup[1] })).status === 200
+    && (await admin('POST', '/api/2fa/disable', { password: 'kaka-password-1', code: backup[2] })).status === 400);
 } catch (e) {
   console.error(e); fails++;
 } finally {

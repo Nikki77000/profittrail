@@ -167,6 +167,13 @@ textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;max-height:260px;overflow:auto;white-space:pre-wrap;margin:0}
 .gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px}
+.sortbtn{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;white-space:nowrap}
+.sortbtn:hover{color:var(--text)}
+.sortbtn::after{content:"";display:inline-block;width:1em;opacity:.35}
+.sortbtn[data-dir="asc"]::after{content:" \25B2";opacity:1;color:var(--blue)}
+.sortbtn[data-dir="desc"]::after{content:" \25BC";opacity:1;color:var(--blue)}
+.qr svg{width:190px;height:190px;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)}
+.codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;padding:12px;background:var(--sunken);border:1px dashed var(--line);border-radius:8px;font-size:15px;font-weight:600}
 .gate .box{width:min(420px,100%);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lg);padding:26px;display:grid;gap:14px}
 
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.set-grid{grid-template-columns:minmax(0,1fr)}}
@@ -259,7 +266,7 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
         <div class="card">
           <div class="card-h"><h2>Stock holdings</h2><span class="muted small" id="holdInfo" style="margin-left:auto"></span></div>
           <div class="tablewrap"><table>
-            <thead><tr><th style="width:36px"></th><th>Stock</th><th class="r">Qty</th><th class="r">Avg price</th><th class="r">LTP</th><th class="r">P&amp;L</th><th class="r">P&amp;L %</th><th>Tracking</th></tr></thead>
+            <thead><tr><th style="width:36px"></th><th><button class="sortbtn" data-hsort="name">Stock</button></th><th class="r"><button class="sortbtn" data-hsort="qty">Qty</button></th><th class="r"><button class="sortbtn" data-hsort="entry">Avg price</button></th><th class="r"><button class="sortbtn" data-hsort="ltp">LTP</button></th><th class="r"><button class="sortbtn" data-hsort="pnl">P&amp;L</button></th><th class="r"><button class="sortbtn" data-hsort="pct">P&amp;L %</button></th><th><button class="sortbtn" data-hsort="tracked">Tracking</button></th></tr></thead>
             <tbody id="holdBody"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
           </table></div>
           <div class="sel-bar">
@@ -333,6 +340,8 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
             <div><button class="btn" id="saveTiming">Save</button> <span class="muted small" id="timingMsg"></span></div>
           </div></div>
 
+          <div class="card"><div class="card-h"><h2>Google Authenticator</h2><span class="pill" id="tfPill" style="margin-left:auto"></span></div><div class="card-b" id="tfBox"></div></div>
+
           <div class="card"><div class="card-h"><h2>Your account</h2><span class="muted small" id="acctName" style="margin-left:auto"></span></div><div class="card-b" style="display:grid;gap:12px">
             <label class="f">Current password<input type="password" id="pw1" autocomplete="current-password"></label>
             <div class="fields">
@@ -350,7 +359,7 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
         <div class="card">
           <div class="card-h"><h2>Users</h2><span class="muted small" style="margin-left:auto">Each user has their own broker, spreads and alerts</span></div>
           <div class="tablewrap"><table>
-            <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+            <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Authenticator</th><th>Last sign-in</th><th></th></tr></thead>
             <tbody id="userBody"></tbody>
           </table></div>
           <div class="sel-bar">
@@ -373,6 +382,13 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
   <div class="df"><span class="muted small" id="dMsg" style="margin-right:auto"></span><button class="btn" id="dCancel">Cancel</button><button class="btn primary" id="dSave">Save rules</button></div>
 </aside>
 
+<div class="gate" id="gate2" hidden>
+  <div class="box" id="g2box">
+    <h2 style="margin:0;font-size:18px">Set up Google Authenticator</h2>
+    <div class="muted small">Admin accounts need a second lock: after your password, a 6-digit code from your phone. It takes a minute.</div>
+    <button class="btn primary" id="g2start" style="justify-content:center;height:40px">Start</button>
+  </div>
+</div>
 <div class="gate" id="gate" hidden>
   <div class="box">
     <h2 style="margin:0;font-size:18px">Choose your own password</h2>
@@ -443,6 +459,7 @@ function render() {
   $('avatar').textContent = s.me.username.slice(0, 2); $('popName').textContent = s.me.username; $('popRole').textContent = s.me.role === 'admin' ? 'Admin' : 'User';
   $('navUsers').hidden = s.me.role !== 'admin';
   $('gate').hidden = !s.me.mustChange;
+  if (!$('gate2').dataset.busy) $('gate2').hidden = s.me.mustChange || !s.me.needs2fa; // stays open while the backup codes are on screen
   const a = s.settings.angel, angelSet = a.apiKey && a.clientCode && a.pin && a.totpSecret, tgSet = s.settings.telegram.token && s.settings.telegram.chatId;
   $('fBroker').className = 'dot ' + (live ? (s.session && !s.error ? '' : 'red') : 'off'); $('fBrokerTxt').textContent = live ? (s.session ? 'AngelOne connected' : 'AngelOne not logged in') : 'Demo prices';
   $('fTg').className = 'dot ' + (tgSet ? '' : 'off'); $('fTgTxt').textContent = tgSet ? 'Telegram on' : 'Telegram not set';
@@ -621,6 +638,61 @@ function renderSettings() {
   }
   $('acctName').textContent = S.me.username;
   if (changed('log', S.log.join('\n'))) $('log').textContent = S.log.join('\n') || 'Nothing yet.';
+  renderTwoFactor();
+}
+
+/* ---------------------------------------------------------------- Google Authenticator */
+async function startTwoFactor(box, onDone) {
+  box.innerHTML = '<div class="muted small">Preparing…</div>';
+  let r;
+  try { r = await api('POST', '/api/2fa/start', {}); } catch (e) { box.innerHTML = `<div class="small" style="color:var(--red)">${esc(e.message)}</div>`; return; }
+  box.innerHTML = `
+    <ol class="steps">
+      <li>Install <b>Google Authenticator</b> on your phone (App Store / Play Store).</li>
+      <li>In the app tap <b>+</b>, then <b>Scan a QR code</b>, and scan this:</li>
+    </ol>
+    <div class="qr">${r.svg}</div>
+    <div class="muted small">Can't scan? Choose <b>Enter a setup key</b> and type: <b class="num" style="user-select:all">${esc(r.secret)}</b></div>
+    <label class="f">Type the 6-digit code the app shows for ProfitTrail<input type="text" class="tfcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="letter-spacing:.2em;font-size:18px"></label>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary tfok">Turn on</button><span class="small tfmsg"></span></div>`;
+  box.querySelector('.tfok').addEventListener('click', async () => {
+    try {
+      const { backup } = await api('POST', '/api/2fa/confirm', { code: box.querySelector('.tfcode').value });
+      box.innerHTML = `
+        <div class="banner info" style="margin:0"><div><b>Google Authenticator is on.</b> From now on, sign-in asks for the code from your phone.</div></div>
+        <div><b>Backup codes</b><div class="muted small">If you ever lose your phone, each of these lets you sign in once. Write them down or screenshot them and keep them safe. They are shown only now.</div></div>
+        <div class="codes">${backup.map((c) => `<span class="num">${esc(c)}</span>`).join('')}</div>
+        <div><button class="btn primary tfdone">I have saved them</button></div>`;
+      box.querySelector('.tfdone').addEventListener('click', () => onDone());
+    } catch (e) { const m = box.querySelector('.tfmsg'); m.textContent = e.message; m.style.color = 'var(--red)'; }
+  });
+}
+$('g2start').addEventListener('click', () => {
+  $('gate2').dataset.busy = '1';
+  startTwoFactor($('g2box'), () => { delete $('gate2').dataset.busy; $('gate2').hidden = true; toast('ok', 'All set', 'Google Authenticator is on for your account.'); poll(); });
+});
+
+function renderTwoFactor() {
+  const on = S.me.twoFactor, admin = S.me.role === 'admin';
+  $('tfPill').textContent = on ? 'On' : 'Off'; $('tfPill').className = 'pill ' + (on ? 'green' : '');
+  if (!changed('tf', `${on}:${S.backupLeft}`) || $('tfBox').dataset.busy) return;
+  $('tfBox').innerHTML = on
+    ? `<div class="muted small">Sign-in asks for the 6-digit code from your phone. Backup codes left: <b>${S.backupLeft ?? 0}</b>.</div>
+       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="tfMove">Move to a new phone / new backup codes</button>${admin ? '' : '<button class="btn danger" id="tfOff">Switch off</button>'}</div>
+       ${admin ? '<div class="faint small">Required for admins.</div>' : ''}<div id="tfOffBox"></div>`
+    : `<div class="muted small">Add a second lock: after your password, sign-in asks for a 6-digit code from Google Authenticator on your phone. Strongly recommended.</div>
+       <div><button class="btn primary" id="tfOn">Set up</button></div>`;
+  const begin = () => { $('tfBox').dataset.busy = '1'; startTwoFactor($('tfBox'), () => { delete $('tfBox').dataset.busy; sigs.tf = null; toast('ok', 'Saved', 'Google Authenticator is on.'); poll(); }); };
+  $('tfOn')?.addEventListener('click', begin);
+  $('tfMove')?.addEventListener('click', () => { if (confirm('Set it up on a new phone? Your old phone and old backup codes stop working once you confirm the new code.')) begin(); });
+  $('tfOff')?.addEventListener('click', () => {
+    $('tfOffBox').innerHTML = `<div class="fields" style="margin-top:10px"><label class="f">Password<input type="password" id="tfPw"></label><label class="f">Current 6-digit code<input type="text" id="tfCode" inputmode="numeric"></label></div>
+      <div style="margin-top:8px"><button class="btn danger" id="tfOffGo">Switch off</button> <span class="small" id="tfOffMsg"></span></div>`;
+    $('tfOffGo').addEventListener('click', async () => {
+      try { await api('POST', '/api/2fa/disable', { password: $('tfPw').value, code: $('tfCode').value }); sigs.tf = null; toast('ok', 'Switched off', 'Sign-in now asks only for your password.'); poll(); }
+      catch (e) { flash('tfOffMsg', e.message, false); }
+    });
+  });
 }
 
 async function loadUsers() {
@@ -631,17 +703,31 @@ async function loadUsers() {
       <td><b style="font-weight:500">${esc(u.username)}</b>${S && u.username === S.me.username ? ' <span class="faint small">(you)</span>' : ''}</td>
       <td>${u.role === 'admin' ? '<span class="pill blue">Admin</span>' : '<span class="pill">User</span>'}</td>
       <td>${u.active ? (u.must_change_password ? '<span class="pill amber">Temporary password</span>' : '<span class="pill green">Active</span>') : '<span class="pill red">Switched off</span>'}</td>
+      <td>${u.totp_enabled ? '<span class="pill green">On</span>' : '<span class="pill">Off</span>'}</td>
       <td class="muted">${u.last_login_at ? stamp(u.last_login_at) : 'Never'}</td>
-      <td class="r" style="white-space:nowrap"><button class="btn" data-u="reset">Reset password</button> <button class="btn" data-u="${u.active ? 'off' : 'on'}">${u.active ? 'Switch off' : 'Switch on'}</button> <button class="btn danger" data-u="delete">Delete</button></td></tr>`).join('');
-  } catch (e) { $('userBody').innerHTML = `<tr><td colspan="5" class="empty">${esc(e.message)}</td></tr>`; }
+      <td class="r" style="white-space:nowrap">${u.totp_enabled ? '<button class="btn" data-u="reset2fa" title="For a lost phone: they set it up again at next sign-in">Reset authenticator</button> ' : ''}<button class="btn" data-u="reset">Reset password</button> <button class="btn" data-u="${u.active ? 'off' : 'on'}">${u.active ? 'Switch off' : 'Switch on'}</button> <button class="btn danger" data-u="delete">Delete</button></td></tr>`).join('');
+  } catch (e) { $('userBody').innerHTML = `<tr><td colspan="6" class="empty">${esc(e.message)}</td></tr>`; }
 }
 
 /* ---------------------------------------------------------------- holdings */
 const holdTicked = new Set();
+let hSort = (() => { try { return JSON.parse(localStorage.getItem('pt-hsort')) || { key: 'name', dir: 1 }; } catch { return { key: 'name', dir: 1 }; } })();
+const hVal = (h, k, tracked) => ({ name: h.underlying, qty: h.netqty, entry: h.entry || 0, ltp: Number(h.live) || 0, pnl: h.mtm, pct: h.entry ? (h.live / h.entry - 1) * 100 : -Infinity, tracked: tracked[h.key] ? 1 : 0 })[k];
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-hsort]'); if (!b) return;
+  hSort = { key: b.dataset.hsort, dir: hSort.key === b.dataset.hsort ? -hSort.dir : (b.dataset.hsort === 'name' ? 1 : -1) }; // numbers start biggest first
+  try { localStorage.setItem('pt-hsort', JSON.stringify(hSort)); } catch { /* private mode */ }
+  renderHoldings();
+});
 function renderHoldings() {
-  const H = S.holdings || [], tracked = {};
+  const tracked = {};
   for (const x of S.spreads) for (const l of x.legs) tracked[l.key] = x.name;
-  $('holdInfo').textContent = `${S.mode === 'live' ? 'AngelOne' : 'Demo'} · ${H.length} holding${H.length === 1 ? '' : 's'} · refreshed every minute`;
+  const H = [...(S.holdings || [])].sort((a, b) => {
+    const x = hVal(a, hSort.key, tracked), y = hVal(b, hSort.key, tracked);
+    return (typeof x === 'string' ? x.localeCompare(y) : x - y) * hSort.dir;
+  });
+  document.querySelectorAll('[data-hsort]').forEach((b) => { b.dataset.dir = b.dataset.hsort === hSort.key ? (hSort.dir > 0 ? 'asc' : 'desc') : ''; b.setAttribute('aria-sort', b.dataset.dir ? (hSort.dir > 0 ? 'ascending' : 'descending') : 'none'); });
+  $('holdInfo').textContent = `${S.mode === 'live' ? 'AngelOne' : 'Demo'} · ${H.length} holding${H.length === 1 ? '' : 's'} · refreshed every minute · click a column to sort`;
   if (changed('hold', H.map((h) => h.key + (tracked[h.key] || '') + h.netqty).join() + [...holdTicked].join())) {
     $('holdBody').innerHTML = H.map((h) => `<tr><td><input type="checkbox" data-hold="${esc(h.key)}" ${tracked[h.key] ? 'disabled' : ''} ${holdTicked.has(h.key) ? 'checked' : ''} aria-label="Select ${esc(h.symbol)}"></td>
       <td><b style="font-weight:500">${esc(h.underlying)}</b> <span class="faint small">${esc(h.exchange)}</span></td>
@@ -832,6 +918,7 @@ $('userBody').addEventListener('click', async (e) => {
   const row = e.target.closest('tr'), id = row.dataset.uid, name = row.dataset.name;
   try {
     if (act === 'reset') { const pw = prompt(`New temporary password for ${name} (10+ characters). They choose their own at next sign-in.`); if (!pw) return; await api('PUT', '/api/users/' + id, { resetPassword: pw }); toast('ok', 'Password reset', `Send ${name} the new temporary password.`); }
+    if (act === 'reset2fa') { if (!confirm(`Reset Google Authenticator for ${name}? They will set it up again on their phone at their next sign-in.`)) return; await api('PUT', '/api/users/' + id, { reset2fa: true }); toast('ok', 'Authenticator reset', `${name} sets it up again at next sign-in.`); }
     if (act === 'off' || act === 'on') await api('PUT', '/api/users/' + id, { active: act === 'on' });
     if (act === 'delete') { if (!confirm(`Delete ${name} and all their spreads, alerts and settings?`)) return; await api('DELETE', '/api/users/' + id, {}); }
     loadUsers();

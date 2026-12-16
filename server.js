@@ -45,11 +45,14 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/login') return html('login.html');
     if (req.method === 'GET' && path === '/api/auth/status') return send(200, { setUp: await auth.isSetUp(), needsCode: auth.needsSetupCode() });
     if (req.method !== 'GET' && req.headers['content-type'] !== 'application/json') return send(415, { error: 'JSON only' });
-    if (req.method === 'POST' && (path === '/api/auth/login' || path === '/api/auth/setup')) {
+    if (req.method === 'POST' && ['/api/auth/login', '/api/auth/setup', '/api/auth/code'].includes(path)) {
       const b = await body(req);
       try {
-        const token = path.endsWith('setup') ? await auth.setUp(b.username, b.password, b.code) : await auth.login(ip, b.username, b.password);
-        res.setHeader('Set-Cookie', auth.cookie(token, SECURE_COOKIE));
+        const r = path.endsWith('setup') ? { session: await auth.setUp(b.username, b.password, b.code) }
+          : path.endsWith('code') ? await auth.loginCode(ip, b.pending, b.code)
+            : await auth.login(ip, b.username, b.password);
+        if (r.pending) return send(200, { needCode: true, pending: r.pending }); // Google Authenticator step next
+        res.setHeader('Set-Cookie', auth.cookie(r.session, SECURE_COOKIE));
         return send(200, { ok: true });
       } catch (e) { return send(400, { error: e.message }); }
     }
@@ -70,11 +73,22 @@ const server = createServer(async (req, res) => {
       const b = await body(req);
       try { await auth.changePassword(me.id, b.current, b.next, session.token); return send(200, { ok: true }); } catch (e) { return send(400, { error: e.message }); }
     }
+    // Google Authenticator setup / switch off (works before it is set up, so admins can complete it)
+    if (req.method === 'POST' && path === '/api/2fa/start') return send(200, await auth.start2fa(me.id, me.username));
+    if (req.method === 'POST' && path === '/api/2fa/confirm') {
+      const b = await body(req);
+      try { return send(200, { backup: await auth.confirm2fa(me.id, b.code) }); } catch (e) { return send(400, { error: e.message }); }
+    }
+    if (req.method === 'POST' && path === '/api/2fa/disable') {
+      const b = await body(req);
+      try { await auth.disable2fa(me.id, me.role, b.password, b.code); return send(200, { ok: true }); } catch (e) { return send(400, { error: e.message }); }
+    }
     if (req.method === 'GET' && path === '/') return html('index.html');
     const rt = await runtimes.get(me.id, me.username);
-    if (req.method === 'GET' && path === '/api/state') return send(200, rt.view(me));
-    // A user with a temporary password must choose their own before anything else.
+    if (req.method === 'GET' && path === '/api/state') return send(200, { ...rt.view(me), backupLeft: me.twoFactor ? await auth.backupLeft(me.id) : null });
+    // A user with a temporary password must choose their own before anything else; an admin must set up Google Authenticator.
     if (me.mustChange) return send(403, { error: 'Choose your own password first' });
+    if (me.needs2fa) return send(403, { error: 'Set up Google Authenticator first' });
 
     if (req.method === 'POST' && path === '/api/config') {
       try { await rt.saveConfig(await body(req)); return send(200, { ok: true }); } catch (e) { return send(400, { error: e.message }); }
@@ -118,7 +132,7 @@ const server = createServer(async (req, res) => {
         try {
           if (req.method === 'PUT') {
             const b = await body(req);
-            await auth.updateUser(me.id, id, { active: b.active, role: b.role, resetPassword: b.resetPassword });
+            await auth.updateUser(me.id, id, { active: b.active, role: b.role, resetPassword: b.resetPassword, reset2fa: b.reset2fa });
             if (b.active === false) runtimes.drop(id);
           } else if (req.method === 'DELETE') { await auth.deleteUser(me.id, id); runtimes.drop(id); }
           else return send(405, { error: 'Not allowed' });

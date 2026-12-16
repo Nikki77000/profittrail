@@ -34,6 +34,12 @@
     <div class="err" id="e" role="alert"></div>
     <button id="b">Sign in</button>
   </form>
+  <form id="f2" hidden>
+    <label>6-digit code from Google Authenticator<input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="123456" required style="letter-spacing:.2em;font-size:20px"></label>
+    <div class="err" id="e2" role="alert"></div>
+    <button>Verify</button>
+    <p style="font-size:12px">Lost your phone? Type one of your backup codes instead, or ask the admin to reset it.</p>
+  </form>
 </div>
 <script>
 {
@@ -57,7 +63,22 @@
       body: JSON.stringify({ username: $('u').value, password: $('p').value, code: $('c').value }),
     });
     const j = await r.json().catch(() => ({}));
+    if (r.ok && j.needCode) { // Google Authenticator is on: second step
+      pending = j.pending; $('f').hidden = true; $('f2').hidden = false;
+      $('h').textContent = 'Enter your code'; $('sub').textContent = 'Open Google Authenticator on your phone and type the code shown for ProfitTrail.';
+      $('otp').focus(); return;
+    }
     if (r.ok) location.replace('/'); else { $('e').textContent = j.error || 'Could not sign in.'; $('p').value = ''; if ($('p2')) $('p2').value = ''; }
+  });
+  let pending = '';
+  $('f2').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    $('e2').textContent = '';
+    const r = await fetch('/api/auth/code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pending, code: $('otp').value }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) return location.replace('/');
+    $('e2').textContent = j.error || 'Could not sign in.'; $('otp').value = '';
+    if (/sign in again/i.test(j.error || '')) setTimeout(() => location.reload(), 1500);
   });
 }
 </script>
