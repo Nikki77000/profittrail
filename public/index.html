@@ -235,7 +235,8 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
 
     <main class="content">
       <div class="banner err" id="errBanner" hidden></div>
-      <div class="banner warn" id="demoBanner" hidden><div><b>Demo mode:</b> prices are simulated. Connect AngelOne in <a href="#settings">Settings</a> and switch to Live to watch your real positions.</div></div>
+      <div class="banner warn" id="kiteBanner" hidden><div><b>Zerodha needs today's login.</b> Zerodha ends the session every morning, so alerts wait until you log in. <button class="btn primary" data-kite style="margin-left:10px">Connect Zerodha</button></div></div>
+      <div class="banner warn" id="demoBanner" hidden><div><b>Demo mode:</b> prices are simulated. Connect your broker in <a href="#settings">Settings</a> and switch to Live to watch your real positions.</div></div>
 
       <section class="page" id="p-dashboard">
         <div class="kpis">
@@ -300,7 +301,7 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
       <section class="page" id="p-settings">
         <div class="set-grid">
           <div class="card" style="grid-column:1/-1"><div class="card-h"><h2>Mode</h2></div><div class="card-b" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
-            <div class="seg" id="modeSeg"><button data-m="demo">Demo</button><button data-m="live">Live · AngelOne</button></div>
+            <div class="seg" id="modeSeg"><button data-m="demo">Demo</button><button data-m="live" data-b="angel">Live · AngelOne</button><button data-m="live" data-b="zerodha">Live · Zerodha</button></div>
             <span class="muted small" id="modeNote"></span>
           </div></div>
 
@@ -317,6 +318,20 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
             </div>
             <div class="muted small">Stored encrypted. Never shown again; leave a box empty to keep what is saved. ProfitTrail logs in every morning by itself.</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="saveAngel">Save</button><button class="btn" id="angelLogin">Test login</button><span class="muted small" id="angelMsg" style="align-self:center"></span></div>
+          </div></div>
+
+          <div class="card"><div class="card-h"><h2>Zerodha</h2><span class="pill" id="kitePill" style="margin-left:auto"></span></div><div class="card-b" style="display:grid;gap:14px">
+            <ol class="steps">
+              <li>At <b>developers.kite.trade</b>, open your Kite Connect app and copy the <b>API key</b> and <b>API secret</b>.</li>
+              <li>The app's redirect URL must be <b id="kiteRedirect">https://profittrail.onrender.com/zerodha/callback</b>.</li>
+              <li>Each morning, press <b>Connect Zerodha</b> and log in on Zerodha's page. Zerodha ends the login daily, around 6 am.</li>
+            </ol>
+            <div class="fields">
+              <label class="f">API key<input type="password" id="kiteKey" autocomplete="off"></label>
+              <label class="f">API secret<input type="password" id="kiteSecret" autocomplete="off"></label>
+            </div>
+            <div class="muted small" id="kiteNote">Stored encrypted. Never shown again; leave a box empty to keep what is saved.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="saveKite">Save</button><button class="btn" data-kite>Connect Zerodha</button><span class="muted small" id="kiteMsg" style="align-self:center"></span></div>
           </div></div>
 
           <div class="card"><div class="card-h"><h2>Telegram</h2><span class="pill" id="tgPill" style="margin-left:auto"></span></div><div class="card-b" style="display:grid;gap:14px">
@@ -336,7 +351,7 @@ pre.log{background:var(--sunken);border:1px solid var(--line);border-radius:8px;
               <label class="f">Check prices every (seconds)<input type="number" id="pricesEvery" min="1" max="30"></label>
               <label class="f">Refresh positions every (seconds)<input type="number" id="positionsEvery" min="5" max="120"></label>
             </div>
-            <div class="muted small">Broker calls are always spaced under AngelOne's limits, whatever is set here.</div>
+            <div class="muted small">Broker calls are always spaced under the broker's limits, whatever is set here.</div>
             <div><button class="btn" id="saveTiming">Save</button> <span class="muted small" id="timingMsg"></span></div>
           </div></div>
 
@@ -461,7 +476,9 @@ function render() {
   $('gate').hidden = !s.me.mustChange;
   if (!$('gate2').dataset.busy) $('gate2').hidden = s.me.mustChange || !s.me.needs2fa; // stays open while the backup codes are on screen
   const a = s.settings.angel, angelSet = a.apiKey && a.clientCode && a.pin && a.totpSecret, tgSet = s.settings.telegram.token && s.settings.telegram.chatId;
-  $('fBroker').className = 'dot ' + (live ? (s.session && !s.error ? '' : 'red') : 'off'); $('fBrokerTxt').textContent = live ? (s.session ? 'AngelOne connected' : 'AngelOne not logged in') : 'Demo prices';
+  $('fBroker').className = 'dot ' + (live ? (s.session && !s.error ? '' : 'red') : 'off'); $('fBrokerTxt').textContent = live ? (s.session ? s.brokerName + ' connected' : s.brokerName + ' not logged in') : 'Demo prices';
+  const kiteWait = live && s.broker === 'zerodha' && !s.settings.zerodha.connected && s.settings.zerodha.apiKey;
+  $('kiteBanner').hidden = !kiteWait; if (kiteWait) $('errBanner').hidden = true;
   $('fTg').className = 'dot ' + (tgSet ? '' : 'off'); $('fTgTxt').textContent = tgSet ? 'Telegram on' : 'Telegram not set';
   // alerts badge + toasts for new alerts
   const newest = s.alerts[0]?.t || 0;
@@ -597,13 +614,13 @@ const ticked = new Set();
 function renderPositions() {
   const P = S.positions, owner = {};
   for (const x of S.spreads) for (const l of x.legs) owner[l.key] = x.name;
-  $('posInfo').textContent = `${S.mode === 'live' ? 'AngelOne' : 'Demo'} · ${P.length} position${P.length === 1 ? '' : 's'} · refreshed ${clock(S.lastPositionsAt)}`;
+  $('posInfo').textContent = `${S.mode === 'live' ? S.brokerName : 'Demo'} · ${P.length} position${P.length === 1 ? '' : 's'} · refreshed ${clock(S.lastPositionsAt)}`;
   if (changed('pos', P.map((p) => p.key + (owner[p.key] || '') + p.netqty).join() + [...ticked].join())) {
     $('posBody').innerHTML = P.map((p) => `<tr><td><input type="checkbox" data-leg="${esc(p.key)}" ${owner[p.key] ? 'disabled' : ''} ${ticked.has(p.key) ? 'checked' : ''} aria-label="Select ${esc(p.symbol)}"></td>
       <td><b style="font-weight:500">${esc(p.symbol)}</b> <span class="faint small">${esc(p.exchange)}${p.netqty === 0 ? ' · closed' : ''}</span><div class="faint small num" data-spot="${esc(p.key)}"></div></td>
       <td class="r num ${p.netqty < 0 ? 'neg' : p.netqty > 0 ? 'pos' : ''}">${p.netqty}</td><td class="r num">${p.entry ? Number(p.entry).toFixed(2) : '–'}</td><td class="r num" data-ltp="${esc(p.key)}"></td><td class="r num" data-pnl="${esc(p.key)}"></td>
       <td>${owner[p.key] ? `<span class="pill">${esc(owner[p.key])}</span>` : '<span class="faint small">–</span>'}</td></tr>`).join('')
-      || `<tr><td colspan="7" class="empty">${S.mode === 'live' ? 'No positions in your AngelOne account today.' : 'Loading demo positions…'}</td></tr>`;
+      || `<tr><td colspan="7" class="empty">${S.mode === 'live' ? `No positions in your ${S.brokerName} account today.` : 'Loading demo positions…'}</td></tr>`;
   }
   for (const p of P) {
     const a = document.querySelector(`[data-ltp="${CSS.escape(p.key)}"]`), b = document.querySelector(`[data-pnl="${CSS.escape(p.key)}"]`);
@@ -627,12 +644,18 @@ function renderAlerts() {
 
 function renderSettings() {
   const st = S.settings, a = st.angel, angelSet = a.apiKey && a.clientCode && a.pin && a.totpSecret;
-  document.querySelectorAll('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.m === S.mode));
-  $('modeNote').textContent = S.mode === 'live' ? 'Watching your real AngelOne positions. Alerts only.' : 'Simulated prices for trying the tool.';
+  document.querySelectorAll('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.m === S.mode && (S.mode === 'demo' || b.dataset.b === S.broker)));
+  $('modeNote').textContent = S.mode === 'live' ? `Watching your real ${S.brokerName} positions. Alerts only.` : 'Simulated prices for trying the tool.';
+  const z = st.zerodha, zSet = z.apiKey && z.apiSecret;
+  $('kitePill').textContent = z.connected ? 'Connected today' + (z.user ? ' · ' + z.user : '') : zSet ? 'Login needed today' : 'Not set';
+  $('kitePill').className = 'pill ' + (z.connected ? 'green' : zSet ? 'amber' : '');
+  $('kiteRedirect').textContent = location.origin + '/zerodha/callback';
+  $('kiteNote').textContent = z.noQuotes ? 'This Kite app has no live-quote access, so prices come from your positions (a few seconds slower). Stored encrypted.' : 'Stored encrypted. Never shown again; leave a box empty to keep what is saved.';
   $('angelPill').textContent = angelSet ? (S.mode === 'live' && S.session ? 'Connected' : 'Saved') : 'Not set'; $('angelPill').className = 'pill ' + (angelSet ? 'green' : '');
   $('tgPill').textContent = st.telegram.token && st.telegram.chatId ? 'Saved' : 'Not set'; $('tgPill').className = 'pill ' + (st.telegram.token ? 'green' : '');
   if (changed('ph', JSON.stringify(st))) {
     const ph = (id, saved) => { $(id).placeholder = saved ? 'Saved · leave empty to keep' : ''; };
+    ph('kiteKey', st.zerodha.apiKey); ph('kiteSecret', st.zerodha.apiSecret);
     ph('apiKey', a.apiKey); ph('clientCode', a.clientCode); ph('pin', a.pin); ph('totpSecret', a.totpSecret); ph('tgToken', st.telegram.token); ph('tgChat', st.telegram.chatId);
     $('pricesEvery').value = st.pricesEverySec; $('positionsEvery').value = st.positionsEverySec;
   }
@@ -727,14 +750,14 @@ function renderHoldings() {
     return (typeof x === 'string' ? x.localeCompare(y) : x - y) * hSort.dir;
   });
   document.querySelectorAll('[data-hsort]').forEach((b) => { b.dataset.dir = b.dataset.hsort === hSort.key ? (hSort.dir > 0 ? 'asc' : 'desc') : ''; b.setAttribute('aria-sort', b.dataset.dir ? (hSort.dir > 0 ? 'ascending' : 'descending') : 'none'); });
-  $('holdInfo').textContent = `${S.mode === 'live' ? 'AngelOne' : 'Demo'} · ${H.length} holding${H.length === 1 ? '' : 's'} · refreshed every minute · click a column to sort`;
+  $('holdInfo').textContent = `${S.mode === 'live' ? S.brokerName : 'Demo'} · ${H.length} holding${H.length === 1 ? '' : 's'} · refreshed every minute · click a column to sort`;
   if (changed('hold', H.map((h) => h.key + (tracked[h.key] || '') + h.netqty).join() + [...holdTicked].join())) {
     $('holdBody').innerHTML = H.map((h) => `<tr><td><input type="checkbox" data-hold="${esc(h.key)}" ${tracked[h.key] ? 'disabled' : ''} ${holdTicked.has(h.key) ? 'checked' : ''} aria-label="Select ${esc(h.symbol)}"></td>
       <td><b style="font-weight:500">${esc(h.underlying)}</b> <span class="faint small">${esc(h.exchange)}</span></td>
       <td class="r num">${h.netqty}</td><td class="r num">${h.entry ? Number(h.entry).toFixed(2) : '–'}</td>
       <td class="r num" data-hltp="${esc(h.key)}"></td><td class="r num" data-hpnl="${esc(h.key)}"></td><td class="r num" data-hpct="${esc(h.key)}"></td>
       <td>${tracked[h.key] ? '<span class="pill green">Tracking</span>' : '<span class="faint small">–</span>'}</td></tr>`).join('')
-      || `<tr><td colspan="8" class="empty">${S.mode === 'live' ? 'No stock holdings in your AngelOne account.' : 'Loading demo holdings…'}</td></tr>`;
+      || `<tr><td colspan="8" class="empty">${S.mode === 'live' ? `No stock holdings in your ${S.brokerName} account.` : 'Loading demo holdings…'}</td></tr>`;
   }
   for (const h of H) {
     const set = (a, t, c) => { const el = document.querySelector(`[data-${a}="${CSS.escape(h.key)}"]`); if (el) { el.textContent = t; if (c != null) el.className = 'r num ' + c; } };
@@ -854,8 +877,13 @@ document.addEventListener('click', async (e) => {
   if (b.id === 'avatar') { $('pop').hidden = !$('pop').hidden; b.setAttribute('aria-expanded', String(!$('pop').hidden)); return; }
   if (b.dataset.go) { $('pop').hidden = true; location.hash = b.dataset.go; setTimeout(() => $('pw1').focus(), 50); }
   if (!e.target.closest('.menu')) $('pop').hidden = true;
-  if (b.dataset.m && b.dataset.m !== S.mode) {
-    try { await api('POST', '/api/config', { mode: b.dataset.m }); toast('ok', 'Mode changed', b.dataset.m === 'live' ? 'Now watching your AngelOne account.' : 'Back to simulated prices.'); sigs = {}; poll(); }
+  if (b.dataset.kite !== undefined) {
+    try { const r = await api('POST', '/api/zerodha/connect', {}); location.href = r.url; } catch (err) { toast('warn', 'Zerodha', err.message); }
+    return;
+  }
+  if (b.dataset.m && (b.dataset.m !== S.mode || (b.dataset.b && b.dataset.b !== S.broker))) {
+    const name = b.dataset.b === 'zerodha' ? 'Zerodha' : 'AngelOne';
+    try { await api('POST', '/api/config', { mode: b.dataset.m, broker: b.dataset.b }); toast('ok', 'Mode changed', b.dataset.m === 'live' ? `Now watching your ${name} account.` : 'Back to simulated prices.'); sigs = {}; poll(); }
     catch (err) { toast('warn', 'Could not change mode', err.message); }
   }
   const a = b.dataset.a; if (!a || a === 'enabled') return;
@@ -894,6 +922,9 @@ $('saveAngel').addEventListener('click', async () => {
     ['apiKey', 'clientCode', 'pin', 'totpSecret'].forEach((id) => { $(id).value = ''; });
 });
 $('angelLogin').addEventListener('click', async () => { flash('angelMsg', 'Logging in…'); try { await api('POST', '/api/login', {}); flash('angelMsg', 'Logged in to AngelOne.'); } catch (e) { flash('angelMsg', e.message, false); } });
+$('saveKite').addEventListener('click', async () => {
+  if (await saveCfg({ zerodha: { apiKey: $('kiteKey').value, apiSecret: $('kiteSecret').value } }, 'kiteMsg', 'Saved. Now press Connect Zerodha.')) { $('kiteKey').value = ''; $('kiteSecret').value = ''; }
+});
 $('saveTg').addEventListener('click', async () => { if (await saveCfg({ telegram: { token: $('tgToken').value, chatId: $('tgChat').value } }, 'tgMsg', 'Saved.')) { $('tgToken').value = ''; $('tgChat').value = ''; } });
 $('tgTest').addEventListener('click', async () => { try { await api('POST', '/api/telegram/test', {}); flash('tgMsg', 'Sent. Check Telegram.'); } catch (e) { flash('tgMsg', e.message, false); } });
 $('saveTiming').addEventListener('click', () => saveCfg({ pricesEverySec: Number($('pricesEvery').value), positionsEverySec: Number($('positionsEvery').value) }, 'timingMsg', 'Saved.'));

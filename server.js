@@ -2,6 +2,7 @@
 // Needs PostgreSQL (DATABASE_URL) and PT_SECRET_KEY. Run:  node server.js  then open http://localhost:4600
 // Nothing here places orders. Each user's engine watches their positions, applies their rules and sends their alerts.
 import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +22,14 @@ if (!process.env.PT_SECRET_KEY) console.warn('PT_SECRET_KEY is not set: users wi
 
 const runtimes = new Runtimes();
 const file = (name) => readFileSync(join(HERE, 'public', name));
+// "Connect Zerodha" hands out a one-time key; Zerodha sends it back to /zerodha/callback so we know whose login it is.
+// (The sign-in cookie is SameSite=Strict, so it does not travel with Zerodha's redirect.)
+const kiteStates = new Map(); // key -> { userId, username, exp }
+const page = (title, text, ok) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title>${ok ? '<meta http-equiv="refresh" content="2;url=/#settings">' : ''}
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#0f1115;color:#e8eaf0;display:grid;place-items:center;min-height:100vh;margin:0}
+div{max-width:440px;padding:32px;border:1px solid #2a2f3a;border-radius:14px;background:#161a22}h1{font-size:20px;margin:0 0 8px}a{color:#7aa7ff}</style></head>
+<body><div><h1>${title}</h1><p>${text}</p><p><a href="/#settings">Back to Profit Trail</a></p></div></body></html>`;
 
 async function body(req) {
   let s = '';
@@ -44,6 +53,20 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && (path === '/demo' || path === '/demo/')) return html('demo.html');
     if (req.method === 'GET' && path === '/login') return html('login.html');
     if (req.method === 'GET' && path === '/api/auth/status') return send(200, { setUp: await auth.isSetUp(), needsCode: auth.needsSetupCode() });
+    if (req.method === 'GET' && path === '/zerodha/callback') {
+      const key = url.searchParams.get('s') || '', st = kiteStates.get(key);
+      kiteStates.delete(key);
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const out = (code, title, text, ok) => send(code, page(title, esc(text), ok), 'text/html; charset=utf-8');
+      if (!st || st.exp < Date.now()) return out(400, 'Link expired', 'This Zerodha login link has expired or was already used. Go back to Profit Trail and press Connect Zerodha again.');
+      const token = url.searchParams.get('request_token');
+      if (url.searchParams.get('status') !== 'success' || !token) return out(400, 'Zerodha login not finished', 'Zerodha did not complete the login. Please press Connect Zerodha again.');
+      try {
+        const rt = await runtimes.get(st.userId, st.username);
+        const s = await rt.connectKite(token);
+        return out(200, 'Zerodha connected', `Logged in as ${s.user || 'your account'} for today. Taking you back to Profit Trail…`, true);
+      } catch (e) { return out(400, 'Could not connect Zerodha', e.message); }
+    }
     if (req.method !== 'GET' && req.headers['content-type'] !== 'application/json') return send(415, { error: 'JSON only' });
     if (req.method === 'POST' && ['/api/auth/login', '/api/auth/setup', '/api/auth/code'].includes(path)) {
       const b = await body(req);
@@ -93,7 +116,17 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && path === '/api/config') {
       try { await rt.saveConfig(await body(req)); return send(200, { ok: true }); } catch (e) { return send(400, { error: e.message }); }
     }
+    if (req.method === 'POST' && path === '/api/zerodha/connect') {
+      if (!rt.kite.configured()) return send(400, { error: 'Save the Zerodha API key and secret first.' });
+      for (const [k, v] of kiteStates) if (v.exp < Date.now()) kiteStates.delete(k);
+      const key = randomBytes(18).toString('hex');
+      kiteStates.set(key, { userId: me.id, username: me.username, exp: Date.now() + 10 * 60000 });
+      return send(200, { url: rt.kite.loginUrl(key) });
+    }
     if (req.method === 'POST' && path === '/api/login') {
+      if ((await body(req)).broker === 'zerodha') {
+        try { const p = await rt.kite.profile(); return send(200, { ok: true, user: p?.user_id }); } catch (e) { return send(400, { error: e.message }); }
+      }
       rt.angel.resetLoginGuard();
       try { await rt.angel.login(); rt.status.error = null; return send(200, { ok: true }); } catch (e) { rt.status.error = e.message; return send(400, { error: e.message }); }
     }

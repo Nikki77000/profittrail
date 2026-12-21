@@ -42,7 +42,8 @@ try {
   const secret = String(s2.data.secret || '').replace(/\s/g, '');
   check('QR code and key are given', String(s2.data.svg).startsWith('<svg') && secret.length === 32);
   check('a wrong code does not turn it on', (await admin('POST', '/api/2fa/confirm', { code: '000000' })).status === 400);
-  const conf = await admin('POST', '/api/2fa/confirm', { code: totp(secret) });
+  const setupCode = totp(secret);
+  const conf = await admin('POST', '/api/2fa/confirm', { code: setupCode });
   check('the right code turns it on, with 8 backup codes', conf.status === 200 && conf.data.backup.length === 8);
   const backup = conf.data.backup || [];
   const stored = (await db.query("SELECT totp_secret, totp_backup FROM pt_users WHERE username = 'kaka'")).rows[0];
@@ -107,7 +108,7 @@ try {
   const step1 = await admin('POST', '/api/auth/login', { username: 'kaka', password: 'kaka-password-1' });
   check('another address can still sign in, and is asked for the code', step1.status === 200 && step1.data.needCode === true && (await admin('GET', '/api/state')).status === 401);
   check('a wrong code is refused', (await admin('POST', '/api/auth/code', { pending: step1.data.pending, code: '123456' })).status === 400);
-  check('the code already used at setup cannot be used again', (await admin('POST', '/api/auth/code', { pending: step1.data.pending, code: totp(secret) })).status === 400);
+  check('the code already used at setup cannot be used again', (await admin('POST', '/api/auth/code', { pending: step1.data.pending, code: setupCode })).status === 400);
   check('a backup code signs in', (await admin('POST', '/api/auth/code', { pending: step1.data.pending, code: backup[0] })).status === 200 && (await admin('GET', '/api/state')).status === 200);
   check('7 backup codes left', (await admin('GET', '/api/state')).data.backupLeft === 7);
   await admin('POST', '/api/auth/logout', {});
